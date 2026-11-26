@@ -11,7 +11,11 @@ import { tealiumError } from "./errors";
 import { Trace } from "./modules/Trace";
 import { VisitorIdManager } from "./modules/VisitorIdManager";
 import { DataLayer } from "./modules/DataLayer";
-import type { ModuleProxy, NativeModule } from "./modules/ModuleProxy";
+import {
+  CORE_NATIVE_MODULE_NAME,
+  type ModuleProxy,
+  type NativeModule,
+} from "./modules/ModuleProxy";
 
 const instances = new Map<string, Tealium>();
 
@@ -53,51 +57,62 @@ export class Tealium {
   }
 
   /**
-   * Builds the {@link ModuleProxy} handed to each sub-module. The `withNative`
-   * arrow closes over `this`, so {@link getNativeModule} reads the live
-   * `_isShutdown` at call time — a module call after {@link shutdown} still
-   * rejects with `INSTANCE_SHUT_DOWN`. Shutdown state stays owned solely by
-   * this class; the proxy never snapshots it.
+   * Builds a shutdown-aware {@link ModuleProxy} over a TurboModule for one
+   * instance. Static so it can read the private shutdown flag of any instance.
+   * Use the exported {@link createModuleProxy} instead.
+   *
+   * @internal
    */
-  private createModuleProxy(): ModuleProxy {
+  static _createModuleProxy<N>(
+    tealium: Tealium,
+    native: N | null | undefined,
+    nativeModuleName: string
+  ): ModuleProxy<N> {
     return {
-      instanceId: this.instanceId,
-      withNative: <T>(
-        action: (native: NativeModule) => Promise<T>
-      ): Promise<T> => this.withNative(action),
+      instanceId: tealium.instanceId,
+      withNative: <T>(action: (module: N) => Promise<T>): Promise<T> => {
+        try {
+          if (tealium._isShutdown) {
+            throw tealiumError(
+              ErrorCode.INSTANCE_SHUT_DOWN,
+              tealium.instanceId
+            );
+          }
+          if (!native) {
+            throw tealiumError(
+              ErrorCode.NATIVE_MODULE_NOT_REGISTERED,
+              nativeModuleName
+            );
+          }
+          return action(native);
+        } catch (error) {
+          return Promise.reject(error);
+        }
+      },
     };
   }
 
   /**
-   * Returns the native module, throwing if this instance was shut down or the
-   * module failed to register. Callers should use {@link withNative} so the
-   * throw is converted to a rejected Promise.
+   * Builds the {@link ModuleProxy} handed to each sub-module. See
+   * {@link createModuleProxy} for how it stays shutdown-aware.
    */
-  private getNativeModule(): NonNullable<typeof NativeTealiumPrismReactNative> {
-    if (this._isShutdown) {
-      throw tealiumError(ErrorCode.INSTANCE_SHUT_DOWN, this.instanceId);
-    }
-    if (!NativeTealiumPrismReactNative) {
-      throw tealiumError(ErrorCode.NATIVE_MODULE_NOT_REGISTERED);
-    }
-    return NativeTealiumPrismReactNative;
+  private createModuleProxy(): ModuleProxy {
+    return Tealium._createModuleProxy(
+      this,
+      NativeTealiumPrismReactNative,
+      CORE_NATIVE_MODULE_NAME
+    );
   }
 
   /**
    * Runs an action against the native module, so each method only handles the
-   * happy path. The synchronous throw from {@link getNativeModule} is turned
-   * into a rejected Promise; a Promise the action returns passes through as-is.
+   * happy path. Shares the shutdown and registration checks of
+   * {@link createModuleProxy}.
    */
   private withNative<T>(
-    action: (
-      native: NonNullable<typeof NativeTealiumPrismReactNative>
-    ) => Promise<T>
+    action: (native: NativeModule) => Promise<T>
   ): Promise<T> {
-    try {
-      return action(this.getNativeModule());
-    } catch (error) {
-      return Promise.reject(error);
-    }
+    return this.createModuleProxy().withNative(action);
   }
 
   /**
@@ -157,7 +172,10 @@ export class Tealium {
     logLevel?: LogLevel
   ): Tealium {
     if (!NativeTealiumPrismReactNative) {
-      throw tealiumError(ErrorCode.NATIVE_MODULE_NOT_REGISTERED);
+      throw tealiumError(
+        ErrorCode.NATIVE_MODULE_NOT_REGISTERED,
+        CORE_NATIVE_MODULE_NAME
+      );
     }
 
     // Mirrors the SDK's `TealiumConfig.key`, so this is exactly the id
@@ -272,7 +290,10 @@ export class Tealium {
     }
     if (!NativeTealiumPrismReactNative) {
       return Promise.reject(
-        tealiumError(ErrorCode.NATIVE_MODULE_NOT_REGISTERED)
+        tealiumError(
+          ErrorCode.NATIVE_MODULE_NOT_REGISTERED,
+          CORE_NATIVE_MODULE_NAME
+        )
       );
     }
 
@@ -285,4 +306,33 @@ export class Tealium {
       () => undefined
     );
   }
+}
+
+/**
+ * Builds a shutdown-aware {@link ModuleProxy} over a TurboModule for one
+ * {@link Tealium} instance. Optional packages reach it through the
+ * `@tealium/prism-react-native/extension` entry point for their own
+ * TurboModules. {@link Tealium} builds the proxies of its own sub-modules the
+ * same way.
+ *
+ * `withNative` checks both conditions at call time, not when the proxy is
+ * built: it rejects with `INSTANCE_SHUT_DOWN` once `tealium` was shut down,
+ * and with `NATIVE_MODULE_NOT_REGISTERED` (naming `nativeModuleName`) when
+ * `native` is missing. A synchronous throw from `action` also becomes a
+ * rejection. The shutdown check matters for optional packages: the instance
+ * id is the stable `"{account}-{profile}"` key, so without it a call through
+ * a shut-down instance would reach a newer native instance created for the
+ * same key.
+ *
+ * @param tealium - Instance whose id and shutdown state the proxy uses.
+ * @param native - The TurboModule, or `null` if it is not registered.
+ * @param nativeModuleName - Name used in the `NATIVE_MODULE_NOT_REGISTERED`
+ *   message.
+ */
+export function createModuleProxy<N>(
+  tealium: Tealium,
+  native: N | null | undefined,
+  nativeModuleName: string
+): ModuleProxy<N> {
+  return Tealium._createModuleProxy(tealium, native, nativeModuleName);
 }
