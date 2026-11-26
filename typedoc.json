@@ -15,6 +15,23 @@
   // Packages without a TypeScript API can't be entry points, so their READMEs are
   // pulled in as standalone pages through the wrappers in docs/packages.
   "projectDocuments": ["docs/packages/optional-modules.md"],
+  // The defaults plus the languages of the native setup snippets in the package READMEs.
+  "highlightLanguages": [
+    "bash",
+    "console",
+    "css",
+    "groovy",
+    "html",
+    "javascript",
+    "json",
+    "jsonc",
+    "json5",
+    "ruby",
+    "tsx",
+    "typescript",
+    "xml",
+    "yaml"
+  ],
   "out": "_site",
   "readme": "README.md",
   "treatWarningsAsErrors": true

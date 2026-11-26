@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Packages
+
+| Package | Version | Native dependency |
+| --- | --- | --- |
+| `@tealium/prism-react-native-firebase` | 0.1.0 | `TealiumPrismFirebase` ~> 0.2 (iOS), `com.tealium.prism:firebase:0.2.0` (Android) |
+
+### Added
+
+- **Firebase:** the new `@tealium/prism-react-native-firebase` package sends events to Firebase Analytics through the native Prism Firebase dispatcher. See its [CHANGELOG](https://github.com/Tealium/tealium-prism-react-native/blob/main/packages/firebase/CHANGELOG.md).
+
 ## 0.1.0
 
 First release of Tealium Prism for React Native. The packages wrap the Tealium Prism SDK 0.7.0 for iOS and Android: you call a typed TypeScript API, and the native SDKs run the tracking pipeline.

@@ -5,6 +5,7 @@
   "files": [
     "android",
     "*.podspec",
+    "CHANGELOG.md",
     "!android/build",
     "!android/gradle",
     "!android/gradlew",

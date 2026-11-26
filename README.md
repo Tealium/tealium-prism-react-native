@@ -30,6 +30,7 @@ yarn add @tealium/prism-react-native
 Add the optional packages that your app needs:
 
 - `@tealium/prism-react-native-extensions` adds the SetDataValues, Lowercase, and PersistDataValue transformers.
+- `@tealium/prism-react-native-firebase` sends events to Firebase Analytics. It needs Firebase setup in your app. See its [README](https://github.com/Tealium/tealium-prism-react-native/tree/main/packages/firebase#readme).
 - `@tealium/prism-react-native-js-transformer` transforms dispatches with JavaScript defined in your Tealium settings.
 - `@tealium/prism-react-native-lifecycle` tracks app launch, wake, and sleep events.
 

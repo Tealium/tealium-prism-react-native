@@ -2,6 +2,7 @@
 title: Optional Modules
 children:
   - ./extensions.md
+  - ./firebase.md
   - ./js-transformer.md
   - ./lifecycle.md
 ---
