@@ -42,9 +42,10 @@ android {
 
 dependencies {
   implementation "com.facebook.react:react-android"
-  // prism-context-api depends on prism-core with `implementation` scope, so the core types
-  // this bridge calls (Tealium, Single, TealiumResult) are not on its compile classpath.
-  implementation "com.tealium.prism:prism-core:0.8.0"
+  // The core bridge's public helpers (withInstance, subscribe, ErrorCode). The project name is
+  // the one React Native autolinking gives @tealium/prism-react-native. Core exposes prism-core
+  // as an `api` dependency, so the Prism core types come with it.
+  implementation project(":tealium_prism-react-native")
   // The Context API module auto-registers its factory via its AndroidManifest
   // ComponentDiscoveryService entry, merged in by adding this dependency.
   implementation "com.tealium.prism:prism-context-api:0.8.0"

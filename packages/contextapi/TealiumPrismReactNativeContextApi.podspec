@@ -20,4 +20,7 @@ Pod::Spec.new do |s|
   # The ContextAPI subspec's ObjC `+load` loader (ContextAPIAutomaticLoader) registers the
   # Context API module factory with every Tealium instance at launch — no app code required.
   s.dependency "tealium-prism/ContextAPI", "~> 0.8"
+  # The core bridge's public helpers (withInstance, subscribe, PromiseRejection, ErrorCode). The
+  # npm peerDependency on @tealium/prism-react-native pins the version.
+  s.dependency "TealiumPrismReactNative"
 end

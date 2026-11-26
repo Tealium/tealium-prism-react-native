@@ -9,7 +9,7 @@ import com.tealium.prism.core.api.pubsub.SingleResult
  * Subscribes to this [SingleResult], resolving [promise] with the JSON string of the
  * emitted [DataItemConvertible] on success and rejecting it with the error on failure.
  */
-internal fun <T : DataItemConvertible> SingleResult<T>.subscribe(promise: Promise) =
+fun <T : DataItemConvertible> SingleResult<T>.subscribe(promise: Promise) =
     subscribe(promise, DataItemConvertible::asDataItem)
 
 /**
@@ -18,7 +18,7 @@ internal fun <T : DataItemConvertible> SingleResult<T>.subscribe(promise: Promis
  * [promise] with the error on failure. Delegates to [subscribeNullable]; a non-null
  * converter never hits its `null` branch.
  */
-internal inline fun <T> SingleResult<T>.subscribe(
+inline fun <T> SingleResult<T>.subscribe(
     promise: Promise,
     crossinline converter: (T) -> DataItem
 ) = subscribeNullable(promise, converter)
@@ -28,7 +28,7 @@ internal inline fun <T> SingleResult<T>.subscribe(
  * [promise] with `null` on success and rejecting it with the error on failure. Delegates to
  * [subscribeNullable] with a converter that always yields `null`.
  */
-internal fun <T> SingleResult<T>.subscribeVoid(promise: Promise) =
+fun <T> SingleResult<T>.subscribeVoid(promise: Promise) =
     subscribeNullable(promise) { null }
 
 /**
@@ -37,7 +37,7 @@ internal fun <T> SingleResult<T>.subscribeVoid(promise: Promise) =
  * `DataLayer.get`) and with the [DataItem]'s JSON string otherwise, or rejects [promise] with the
  * error on failure.
  */
-internal inline fun <T> SingleResult<T>.subscribeNullable(
+inline fun <T> SingleResult<T>.subscribeNullable(
     promise: Promise,
     crossinline converter: (T) -> DataItem?
 ) {
