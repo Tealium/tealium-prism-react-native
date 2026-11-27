@@ -10,10 +10,10 @@
       "types": "./lib/typescript/src/index.d.ts",
       "default": "./lib/module/index.js"
     },
-    "./extension": {
-      "source": "./src/extension.ts",
-      "types": "./lib/typescript/src/extension.d.ts",
-      "default": "./lib/module/extension.js"
+    "./extend": {
+      "source": "./src/extend.ts",
+      "types": "./lib/typescript/src/extend.d.ts",
+      "default": "./lib/module/extend.js"
     },
     "./package.json": "./package.json"
   },

@@ -4,7 +4,7 @@ import {
   parseJsonValue,
   type ModuleProxy,
   type TealiumExtension,
-} from "@tealium/prism-react-native/extension";
+} from "@tealium/prism-react-native/extend";
 import NativeTealiumPrismContextApi from "./NativeTealiumPrismContextApi";
 import type { EngineResponse } from "./types";
 

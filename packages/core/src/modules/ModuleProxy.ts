@@ -15,7 +15,7 @@ export const CORE_NATIVE_MODULE_NAME = "TealiumPrismReactNative";
  *
  * `N` is the TurboModule the sub-module calls: this package's own by default,
  * or an optional package's own TurboModule when the proxy comes from
- * `createModuleProxy` in the `@tealium/prism-react-native/extension` entry
+ * `createModuleProxy` in the `@tealium/prism-react-native/extend` entry
  * point.
  */
 export interface ModuleProxy<N = NativeModule> {

@@ -2,7 +2,7 @@
   "compilerOptions": {
     "paths": {
       "@tealium/prism-react-native": ["../core/src/index"],
-      "@tealium/prism-react-native/extension": ["../core/src/extension"]
+      "@tealium/prism-react-native/extend": ["../core/src/extend"]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,

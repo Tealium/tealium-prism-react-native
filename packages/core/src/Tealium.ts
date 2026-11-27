@@ -393,7 +393,7 @@ export class Tealium {
 /**
  * Builds a shutdown-aware {@link ModuleProxy} over a TurboModule for one
  * {@link Tealium} instance. Optional packages reach it through the
- * `@tealium/prism-react-native/extension` entry point for their own
+ * `@tealium/prism-react-native/extend` entry point for their own
  * TurboModules. {@link Tealium} builds the proxies of its own sub-modules the
  * same way.
  *
