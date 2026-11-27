@@ -52,7 +52,7 @@ inline fun <T> SingleResult<T>.subscribeNullable(
                     val item = converter(value)
                     promise.resolve(item?.let(::jsonString))
                 }
-                .onFailure { t -> promise.reject(ErrorCode.PRISM_NATIVE_ERROR, t.message, t) }
+                .onFailure { t -> promise.reject(ErrorCode.PRISM_NATIVE_ERROR, t.rejectionMessage, t) }
         },
         {
             if (!emitted) {
@@ -61,3 +61,16 @@ inline fun <T> SingleResult<T>.subscribeNullable(
         }
     )
 }
+
+/**
+ * Message the bridge passes to React Native's `reject` for an SDK failure: the throwable's
+ * `message` if it is non-empty, otherwise its `toString()`.
+ *
+ * Some Prism SDK exceptions carry their details only in `toString()`, such as
+ * `NetworkException.Non200Exception`, which has no message and prints `Non200Exception(404)`;
+ * the SDK logs network results the same way. Without the fallback, React Native's `PromiseImpl`
+ * would substitute the bare class name.
+ */
+@PublishedApi
+internal val Throwable.rejectionMessage: String
+    get() = message?.takeIf { it.isNotEmpty() } ?: toString()
