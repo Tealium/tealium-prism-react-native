@@ -19,9 +19,16 @@ public class PromiseRejection: NSObject, @unchecked Sendable {
         self.error = error
     }
 
-    /// Convenience initialiser that derives `message` from `error.localizedDescription`.
+    /// Convenience initialiser that derives `message` from `error`: its `errorDescription` if it
+    /// conforms to `LocalizedError`, otherwise `String(describing: error)`, the same text the
+    /// Prism SDK writes to its own logs (`"\(error)"`).
+    ///
+    /// Not `error.localizedDescription`: the SDK's error enums define that as a plain property
+    /// rather than through `LocalizedError`, so on a value typed as `Error` it returns
+    /// Foundation's generic "The operation couldn't be completed." text.
     public convenience init(code: ErrorCode, error: Error) {
-        self.init(code: code, message: error.localizedDescription, error: error)
+        let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+        self.init(code: code, message: message, error: error)
     }
 
     required init?(coder: NSCoder) {
