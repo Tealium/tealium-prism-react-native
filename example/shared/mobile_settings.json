@@ -36,6 +36,12 @@
       "configuration": {
         "visitor_identity_key": "user_email"
       }
+    },
+    "ContextAPI": {
+      "module_type": "ContextAPI",
+      "configuration": {
+        "context_api_region": "us-east-1"
+      }
     }
   },
   "barriers": {

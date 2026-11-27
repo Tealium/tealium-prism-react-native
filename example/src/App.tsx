@@ -5,6 +5,7 @@ import BridgeTestScreen from "./screens/BridgeTestScreen";
 import InstancesScreen from "./screens/InstancesScreen";
 import TraceScreen from "./screens/TraceScreen";
 import VisitorIdScreen from "./screens/VisitorIdScreen";
+import ContextApiScreen from "./screens/ContextApiScreen";
 import LifecycleScreen from "./screens/LifecycleScreen";
 import TransformationsScreen from "./screens/TransformationsScreen";
 import DataLayerScreen from "./screens/DataLayerScreen";
@@ -17,6 +18,7 @@ type Screen =
   | "instances"
   | "trace"
   | "visitorId"
+  | "contextApi"
   | "lifecycle"
   | "transformations"
   | "dataLayer";
@@ -26,6 +28,7 @@ const SCREENS: Record<Exclude<Screen, "home">, ComponentType> = {
   instances: InstancesScreen,
   trace: TraceScreen,
   visitorId: VisitorIdScreen,
+  contextApi: ContextApiScreen,
   lifecycle: LifecycleScreen,
   transformations: TransformationsScreen,
   dataLayer: DataLayerScreen,
@@ -85,6 +88,12 @@ function AppContent() {
         onPress={() => setScreen("visitorId")}
       >
         <Text style={styles.buttonText}>Visitor ID</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => setScreen("contextApi")}
+      >
+        <Text style={styles.buttonText}>Context API</Text>
       </TouchableOpacity>
       <TouchableOpacity
         style={styles.button}

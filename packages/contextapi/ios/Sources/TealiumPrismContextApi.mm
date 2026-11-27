@@ -1,11 +1,4 @@
 #import "TealiumPrismContextApi.h"
-// Core's generated Swift header declares `PromiseRejection`, which the completion below receives.
-// Same framework/static-library split as this package's own Swift header.
-#if __has_include(<TealiumPrismReactNative/TealiumPrismReactNative-Swift.h>)
-#import <TealiumPrismReactNative/TealiumPrismReactNative-Swift.h>
-#else
-#import "TealiumPrismReactNative-Swift.h"
-#endif
 // Framework builds (`use_frameworks!`) only expose the generated Swift header
 // under the module path; static library builds expose it by bare name.
 #if __has_include(<TealiumPrismReactNativeContextApi/TealiumPrismReactNativeContextApi-Swift.h>)
@@ -34,13 +27,8 @@
 {
     [TealiumPrismContextApiBridge fetchEngineResponseWithInstanceId:instanceId
                                                            engineId:engineId
-                                                         completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                                                            resolve:resolve
+                                                             reject:reject];
 }
 
 @end

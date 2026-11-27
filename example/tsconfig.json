@@ -5,7 +5,13 @@
     "jsx": "react-native",
     "types": [],
     "paths": {
-      "@tealium/prism-react-native": ["../packages/core/src/index"]
+      "@tealium/prism-react-native": ["../packages/core/src/index"],
+      "@tealium/prism-react-native/extension": [
+        "../packages/core/src/extension"
+      ],
+      "@tealium/prism-react-native-contextapi": [
+        "../packages/contextapi/src/index"
+      ]
     }
   },
   "include": ["src"],
