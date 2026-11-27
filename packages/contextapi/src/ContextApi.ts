@@ -3,6 +3,7 @@ import {
   createModuleProxy,
   parseJsonValue,
   type ModuleProxy,
+  type TealiumExtension,
 } from "@tealium/prism-react-native/extension";
 import NativeTealiumPrismContextApi from "./NativeTealiumPrismContextApi";
 import type { EngineResponse } from "./types";
@@ -15,7 +16,7 @@ const NATIVE_MODULE_NAME = "TealiumPrismContextApi";
 /**
  * Context API controls for one {@link Tealium} instance: fetch visitor profile
  * data from Tealium AudienceStream. Mirrors the native Prism `ContextApi`
- * module. Get it with {@link contextApi}.
+ * module. Get it by extending an instance with {@link contextApi}.
  *
  * The Context API module runs only when your Tealium settings set
  * `context_api_region` (and optionally `context_api_referrer`). It also needs
@@ -33,7 +34,10 @@ const NATIVE_MODULE_NAME = "TealiumPrismContextApi";
  *
  * @example
  * ```ts
- * const response = await contextApi(tealium).fetchEngineResponse("engine-id");
+ * const tealium = Tealium.create("acct", "profile", Environment.prod).extend(
+ *   contextApi
+ * );
+ * const response = await tealium.contextApi.fetchEngineResponse("engine-id");
  * console.log(response.audiences);
  * ```
  */
@@ -63,26 +67,33 @@ export class ContextApi {
 }
 
 /**
- * Returns the Context API controls of a {@link Tealium} instance. Mirrors the
- * native `ContextApi.getInstance(tealium)` (Kotlin) and `tealium.contextAPI()`
- * (Swift).
+ * Extension that adds the Context API to a {@link Tealium} instance as
+ * `tealium.contextApi`. Pass it to `Tealium.extend`. Mirrors the native
+ * `tealium.contextApi` (Kotlin) and `tealium.contextAPI()` (Swift).
  *
- * Each call returns a new, stateless object, so you can call it every time or
- * keep the result. Either way it follows the state of `tealium`: after
+ * The added {@link ContextApi} follows the state of the instance: after
  * `tealium.shutdown()`, its methods reject with `INSTANCE_SHUT_DOWN`.
- *
- * @param tealium - The instance to fetch data for.
- * @returns The {@link ContextApi} controls of `tealium`.
+ * Extending does not enable the native Context API module. It runs when your
+ * Tealium settings set `context_api_region`.
  *
  * @example
  * ```ts
  * import { contextApi } from "@tealium/prism-react-native-contextapi";
  *
- * const response = await contextApi(tealium).fetchEngineResponse("engine-id");
+ * const tealium = Tealium.create("acct", "profile", Environment.prod).extend(
+ *   contextApi
+ * );
+ * const response = await tealium.contextApi.fetchEngineResponse("engine-id");
  * ```
  */
-export function contextApi(tealium: Tealium): ContextApi {
-  return new ContextApi(
-    createModuleProxy(tealium, NativeTealiumPrismContextApi, NATIVE_MODULE_NAME)
-  );
-}
+export const contextApi: TealiumExtension<"contextApi", ContextApi> = {
+  name: "contextApi",
+  create: (tealium: Tealium): ContextApi =>
+    new ContextApi(
+      createModuleProxy(
+        tealium,
+        NativeTealiumPrismContextApi,
+        NATIVE_MODULE_NAME
+      )
+    ),
+};

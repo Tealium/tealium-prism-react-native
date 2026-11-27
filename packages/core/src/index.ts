@@ -17,6 +17,7 @@ export type {
 } from "./types";
 export { Environment } from "./types";
 export { Tealium } from "./Tealium";
+export type { TealiumExtension, ExtendedBy } from "./modules/TealiumExtension";
 export type { Trace } from "./modules/Trace";
 export type { VisitorIdManager } from "./modules/VisitorIdManager";
 export type { DataLayer } from "./modules/DataLayer";

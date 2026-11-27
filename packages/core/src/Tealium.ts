@@ -16,6 +16,7 @@ import {
   type ModuleProxy,
   type NativeModule,
 } from "./modules/ModuleProxy";
+import type { ExtendedBy, TealiumExtension } from "./modules/TealiumExtension";
 
 const instances = new Map<string, Tealium>();
 
@@ -48,6 +49,11 @@ export class Tealium {
   /** DataLayer facade, mirroring the native Prism `DataLayer` module. */
   readonly dataLayer: DataLayer;
   private _isShutdown = false;
+  /** Extensions attached by {@link extend}, keyed by property name. */
+  private readonly _extensions = new Map<
+    string,
+    TealiumExtension<string, unknown>
+  >();
 
   private constructor(instanceId: string) {
     this.instanceId = instanceId;
@@ -270,6 +276,69 @@ export class Tealium {
     return this.withNative((native) =>
       native.flushEventQueue(this.instanceId)
     ).then(() => undefined);
+  }
+
+  /**
+   * Adds the JS APIs of optional packages to this instance, and returns the
+   * instance typed with each API as a property.
+   *
+   * The APIs are added to this instance itself, so every reference to it gets
+   * them at runtime. Only the returned reference is typed with them. Extending
+   * an instance again with the same extension is a no-op, so it is safe to
+   * call `extend` every time you get the instance from {@link Tealium.create},
+   * including when `create` returns an existing instance.
+   *
+   * Extending adds only the JS API. It does not register or enable the native
+   * module: native modules register themselves when the app links the package,
+   * and run only when your Tealium settings configure them.
+   *
+   * @param extensions - Extensions to add, such as `contextApi` from
+   *   `@tealium/prism-react-native-contextapi`.
+   * @returns This instance, typed with the added APIs.
+   * @throws `Error` if an extension's name is already a member of
+   *   {@link Tealium}, such as `track`.
+   *
+   * @example
+   * ```ts
+   * import { contextApi } from "@tealium/prism-react-native-contextapi";
+   *
+   * const tealium = Tealium.create(
+   *   "my_account",
+   *   "my_profile",
+   *   Environment.prod
+   * ).extend(contextApi);
+   * const response = await tealium.contextApi.fetchEngineResponse("engine-id");
+   * ```
+   */
+  extend<const E extends readonly TealiumExtension<string, unknown>[]>(
+    ...extensions: E
+  ): this & ExtendedBy<E> {
+    for (const extension of extensions) {
+      const attached = this._extensions.get(extension.name);
+      if (attached) {
+        // Same name already attached. A different object here usually means
+        // the app bundles two copies of the package; the first one stays.
+        if (attached !== extension) {
+          console.warn(
+            `[Tealium] Extension "${extension.name}" is already attached to ${this.instanceId}. Keeping the first one.`
+          );
+        }
+        continue;
+      }
+      if (extension.name in this) {
+        throw new Error(
+          `Tealium extension "${extension.name}" conflicts with an existing Tealium member.`
+        );
+      }
+      Object.defineProperty(this, extension.name, {
+        value: extension.create(this),
+        enumerable: true,
+        writable: false,
+        configurable: false,
+      });
+      this._extensions.set(extension.name, extension);
+    }
+    return this as this & ExtendedBy<E>;
   }
 
   /**
