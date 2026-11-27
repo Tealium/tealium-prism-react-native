@@ -16,7 +16,11 @@ import {
   type ModuleProxy,
   type NativeModule,
 } from "./modules/ModuleProxy";
-import type { ExtendedBy, TealiumExtension } from "./modules/TealiumExtension";
+import type {
+  CheckedExtensions,
+  ExtendedBy,
+  TealiumExtension,
+} from "./modules/TealiumExtension";
 
 const instances = new Map<string, Tealium>();
 
@@ -296,13 +300,19 @@ export class Tealium {
    *   `@tealium/prism-react-native-contextapi`.
    * @returns This instance, typed with the added APIs.
    * @throws `Error` if an extension's name is already a member of
-   *   {@link Tealium}, such as `track`.
+   *   {@link Tealium}. For public members, such as `track`, the call already
+   *   fails to typecheck. The runtime check also covers private members.
    *
    * @example
    * ```ts
+   * import { Tealium, Environment, type ExtendedBy } from "@tealium/prism-react-native";
    * import { contextApi } from "@tealium/prism-react-native-contextapi";
    *
-   * const tealium = Tealium.create(
+   * // Type the instance wherever you store or pass it, so `contextApi` stays
+   * // typed there too.
+   * type AppTealium = Tealium & ExtendedBy<[typeof contextApi]>;
+   *
+   * const tealium: AppTealium = Tealium.create(
    *   "my_account",
    *   "my_profile",
    *   Environment.prod
@@ -310,8 +320,11 @@ export class Tealium {
    * const response = await tealium.contextApi.fetchEngineResponse("engine-id");
    * ```
    */
+  // `const` keeps the literal name of an extension written inline in the call,
+  // e.g. `extend({ name: "x", create })`. Without it the name widens to
+  // `string`, and `ExtendedBy` would type every property name as that API.
   extend<const E extends readonly TealiumExtension<string, unknown>[]>(
-    ...extensions: E
+    ...extensions: E & CheckedExtensions<E>
   ): this & ExtendedBy<E> {
     for (const extension of extensions) {
       const attached = this._extensions.get(extension.name);

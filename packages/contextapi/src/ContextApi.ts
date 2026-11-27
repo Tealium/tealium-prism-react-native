@@ -34,9 +34,17 @@ const NATIVE_MODULE_NAME = "TealiumPrismContextApi";
  *
  * @example
  * ```ts
- * const tealium = Tealium.create("acct", "profile", Environment.prod).extend(
- *   contextApi
- * );
+ * import { Tealium, Environment, type ExtendedBy } from "@tealium/prism-react-native";
+ * import { contextApi } from "@tealium/prism-react-native-contextapi";
+ *
+ * // Type the instance wherever you store or pass it.
+ * type AppTealium = Tealium & ExtendedBy<[typeof contextApi]>;
+ *
+ * const tealium: AppTealium = Tealium.create(
+ *   "acct",
+ *   "profile",
+ *   Environment.prod
+ * ).extend(contextApi);
  * const response = await tealium.contextApi.fetchEngineResponse("engine-id");
  * console.log(response.audiences);
  * ```
@@ -78,11 +86,17 @@ export class ContextApi {
  *
  * @example
  * ```ts
+ * import { Tealium, Environment, type ExtendedBy } from "@tealium/prism-react-native";
  * import { contextApi } from "@tealium/prism-react-native-contextapi";
  *
- * const tealium = Tealium.create("acct", "profile", Environment.prod).extend(
- *   contextApi
- * );
+ * // Type the instance wherever you store or pass it.
+ * type AppTealium = Tealium & ExtendedBy<[typeof contextApi]>;
+ *
+ * const tealium: AppTealium = Tealium.create(
+ *   "acct",
+ *   "profile",
+ *   Environment.prod
+ * ).extend(contextApi);
  * const response = await tealium.contextApi.fetchEngineResponse("engine-id");
  * ```
  */
