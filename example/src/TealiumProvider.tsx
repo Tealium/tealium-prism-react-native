@@ -6,22 +6,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  Tealium,
-  type ExtendedBy,
-  type LogLevel,
-} from "@tealium/prism-react-native";
-import { contextApi } from "@tealium/prism-react-native-contextapi";
-
-/**
- * A Tealium instance extended with the JS APIs of the optional packages this
- * app installs, so screens can call `instance.contextApi`.
- */
-export type AppTealium = Tealium & ExtendedBy<[typeof contextApi]>;
+import { Tealium, type LogLevel } from "@tealium/prism-react-native";
 
 type InstanceInfo = {
   key: string;
-  instance: AppTealium;
+  instance: Tealium;
 };
 
 type TealiumContextValue = {
@@ -30,7 +19,7 @@ type TealiumContextValue = {
   /** The key of the active instance, or null if none is active. */
   activeKey: string | null;
   /** The active instance, or null if none is active. */
-  activeInstance: AppTealium | null;
+  activeInstance: Tealium | null;
   /**
    * Creates (or reuses) an instance, adds it to the registry, and makes it
    * active. Synchronous like {@link Tealium.create} — throws on failure so the
@@ -82,15 +71,14 @@ export function TealiumProvider({ children }: { children: ReactNode }) {
       logLevel?: LogLevel,
     ) => {
       // May throw — Tealium.create is synchronous; let the caller surface it.
-      // extend is a no-op for an existing instance that is already extended.
-      const instance: AppTealium = Tealium.create(
+      const instance = Tealium.create(
         account,
         profile,
         environment,
         settingsFile,
         settingsUrl,
         logLevel,
-      ).extend(contextApi);
+      );
       const key = instance.instanceId;
 
       setInstances((prev) =>

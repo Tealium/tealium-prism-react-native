@@ -2671,10 +2671,6 @@ __metadata:
   peerDependencies:
     react: "*"
     react-native: ">=0.85"
-    typescript: ">=5.0"
-  peerDependenciesMeta:
-    typescript:
-      optional: true
   languageName: unknown
   linkType: soft
 

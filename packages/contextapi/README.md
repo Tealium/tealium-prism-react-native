@@ -2,7 +2,7 @@
 
 Optional [Tealium Prism](https://github.com/Tealium/tealium-prism-react-native) Context API module for React Native. Fetches the current visitor's AudienceStream data (audiences, badges, and attributes) from a Context API engine.
 
-Installing this package links the native Prism Context API module, which registers itself automatically. Your Tealium settings (remote or local JSON) decide whether the module runs, mirroring the native SDKs. The package also ships a small JavaScript API, `contextApi`, that you add to a `Tealium` instance with `extend`.
+Installing this package links the native Prism Context API module, which registers itself automatically. Your Tealium settings (remote or local JSON) decide whether the module runs, mirroring the native SDKs. The package also ships a small JavaScript API: `contextApi(tealium)` returns the Context API of a `Tealium` instance.
 
 ## Installation
 
@@ -41,19 +41,12 @@ The module runs only when your Tealium settings configure it with a region. It a
 ## Usage
 
 ```ts
-import { Tealium, Environment, type ExtendedBy } from "@tealium/prism-react-native";
+import { Tealium, Environment } from "@tealium/prism-react-native";
 import { contextApi } from "@tealium/prism-react-native-contextapi";
 
-// Type the instance wherever you store or pass it, so `contextApi` stays typed there too.
-type AppTealium = Tealium & ExtendedBy<[typeof contextApi]>;
+const tealium = Tealium.create("my_account", "my_profile", Environment.prod);
 
-const tealium: AppTealium = Tealium.create(
-  "my_account",
-  "my_profile",
-  Environment.prod
-).extend(contextApi);
-
-const response = await tealium.contextApi.fetchEngineResponse("engine-id");
+const response = await contextApi(tealium).fetchEngineResponse("engine-id");
 console.log(response.audiences);
 ```
 

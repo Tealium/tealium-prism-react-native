@@ -85,13 +85,7 @@
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": ">=0.85",
-    "typescript": ">=5.0"
-  },
-  "peerDependenciesMeta": {
-    "typescript": {
-      "optional": true
-    }
+    "react-native": ">=0.85"
   },
   "packageManager": "yarn@4.11.0",
   "react-native-builder-bob": {

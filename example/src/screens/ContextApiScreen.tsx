@@ -6,16 +6,19 @@ import {
   ScrollView,
   StyleSheet,
 } from "react-native";
-import { type EngineResponse } from "@tealium/prism-react-native-contextapi";
+import {
+  contextApi,
+  type EngineResponse,
+} from "@tealium/prism-react-native-contextapi";
 import { useTealium } from "../TealiumProvider";
 import { useActiveInstanceGuard } from "../hooks/useActiveInstanceGuard";
 import PlainTextInput from "../components/PlainTextInput";
 import JsonPayload from "../components/JsonPayload";
 
 // Context API demo: fetches the visitor's AudienceStream data from a Context
-// API engine through `contextApi`, which TealiumProvider adds to every
-// instance with `extend`. The native module runs because mobile_settings.json
-// configures "ContextAPI" with a "context_api_region".
+// API engine through `contextApi(activeInstance)`. The native module runs
+// because mobile_settings.json configures "ContextAPI" with a
+// "context_api_region".
 export default function ContextApiScreen() {
   const { activeInstance } = useTealium();
   const [engineId, setEngineId] = useState("");
@@ -44,7 +47,7 @@ export default function ContextApiScreen() {
       return;
     }
     setLoading(true);
-    activeInstance.contextApi
+    contextApi(activeInstance)
       .fetchEngineResponse(trimmedEngineId)
       .then(guard((engineResponse) => setResponse(engineResponse)))
       .catch(guard((e) => setError(String(e))))
