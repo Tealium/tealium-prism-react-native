@@ -8,7 +8,7 @@ extension Single {
     ///
     /// The subscription is a one-shot: it completes on first emission and the SDK retains
     /// it internally until then, so we don't retain the returned `Disposable`.
-    func subscribe<T, E: Error>(
+    public func subscribe<T, E: Error>(
         _ completion: @escaping (String?, PromiseRejection?) -> Void,
         converter: @escaping (T) -> DataItem
     ) where Element == Result<T, E> {
@@ -23,7 +23,7 @@ extension Single {
     /// `promise.resolve(null)`) rather than `resolve(nil)`, which RN would surface as JS
     /// `undefined`. Used for lookups where "absent" has to stay distinguishable from a stored
     /// JSON `null`, which arrives as the JSON string `"null"`.
-    func subscribe<T, E: Error>(
+    public func subscribe<T, E: Error>(
         _ completion: @escaping (String?, PromiseRejection?) -> Void,
         converter: @escaping (T) -> DataItem?
     ) where Element == Result<T, E> {
@@ -33,7 +33,7 @@ extension Single {
     /// Subscribes to this `SingleResult` for a payload-less result (the SDK's `Void`),
     /// completing with `nil` on success or a `PromiseRejection` on failure. Delegates to the
     /// shared implementation with a converter that always yields no `DataItem`.
-    func subscribeVoid<T, E: Error>(
+    public func subscribeVoid<T, E: Error>(
         _ completion: @escaping (PromiseRejection?) -> Void
     ) where Element == Result<T, E> {
         subscribe({ _, rejection in completion(rejection) }, nullableConverter: { _ in nil })

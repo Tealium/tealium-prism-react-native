@@ -4,9 +4,12 @@
   "entryPointStrategy": "packages",
   "entryPoints": ["packages/core"],
   "packageOptions": {
-    "entryPoints": ["src/index.ts"],
+    "entryPoints": ["src/index.ts", "src/extend.ts"],
     "name": "Tealium Prism React Native",
     "excludeInternal": true,
+    // Type helpers: `Tealium.extend` uses `CheckedExtensions` only to reject conflicting
+    // names at compile time; `NativeModule` is the default of `ModuleProxy`, used only by core.
+    "intentionallyNotExported": ["CheckedExtensions", "NativeModule"],
     "gitRevision": "main",
     "validation": {
       "notDocumented": true

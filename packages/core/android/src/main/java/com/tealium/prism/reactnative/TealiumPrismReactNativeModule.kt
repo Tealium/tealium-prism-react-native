@@ -30,7 +30,7 @@ class TealiumPrismReactNativeModule(reactContext: ReactApplicationContext) :
         try {
             promise.resolve(jsonString(dataItem(input)))
         } catch (e: Exception) {
-            promise.reject(ErrorCode.PRISM_NATIVE_ERROR, e.message, e)
+            promise.reject(ErrorCode.PRISM_NATIVE_ERROR, e.rejectionMessage, e)
         }
     }
 
