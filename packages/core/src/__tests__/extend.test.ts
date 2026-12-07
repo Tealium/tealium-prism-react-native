@@ -280,6 +280,17 @@ describe("Tealium.extend", () => {
     expect(extension.create).not.toHaveBeenCalled();
   });
 
+  it("fails to typecheck, but still attaches at runtime, when the name is widened to string", () => {
+    const tealium = Tealium.create("account", "extend-widened-name", "dev");
+    const api = {};
+    const extension = { name: "widened", create: jest.fn(() => api) };
+
+    // @ts-expect-error CheckedExtensions rejects names typed as plain string.
+    tealium.extend(extension);
+
+    expect(tealium).toHaveProperty("widened", api);
+  });
+
   it("throws when the name is a private Tealium member", () => {
     const tealium = Tealium.create("account", "extend-private-conflict", "dev");
     const extension = makeExtension("_isShutdown");

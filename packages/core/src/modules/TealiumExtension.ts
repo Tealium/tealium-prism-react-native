@@ -53,18 +53,26 @@ export type ExtendedBy<E extends readonly unknown[]> = E extends readonly [
   : unknown;
 
 /**
- * `E`, with every extension whose name is already a public {@link Tealium}
- * member, such as `track`, replaced by an error message type. Used by
- * {@link Tealium.extend} so passing such an extension fails to typecheck,
- * naming the conflict, instead of throwing at runtime.
+ * `E`, with every extension that {@link Tealium.extend} can't type correctly
+ * replaced by an error message type, so passing it fails to typecheck and
+ * names the problem:
+ *
+ * - A name that is already a public {@link Tealium} member, such as `track`,
+ *   which would otherwise throw at runtime.
+ * - A name typed as plain `string` rather than a string literal, as with
+ *   `const ext = { name: "api", create }`. {@link ExtendedBy} would turn it
+ *   into an index signature that types every property name as the API. Keep
+ *   the literal with a `TealiumExtension<"api", Api>` annotation or `as const`.
  */
 export type CheckedExtensions<E extends readonly unknown[]> = {
   [K in keyof E]: E[K] extends TealiumExtension<
     infer Name extends string,
     unknown
   >
-    ? Name extends keyof Tealium
-      ? `Extension name "${Name}" is already a Tealium member`
-      : E[K]
+    ? string extends Name
+      ? 'Extension name must be a string literal, not string. Declare it as TealiumExtension<"name", Api> or with as const'
+      : Name extends keyof Tealium
+        ? `Extension name "${Name}" is already a Tealium member`
+        : E[K]
     : E[K];
 };

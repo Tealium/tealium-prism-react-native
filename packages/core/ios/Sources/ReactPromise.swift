@@ -10,7 +10,9 @@ public enum ReactPromise {
     /// Returns a completion that resolves with the result string, or rejects with the code,
     /// message and error of the `PromiseRejection`.
     ///
-    /// A `nil` result resolves as `nil`, which React Native surfaces as JS `undefined`.
+    /// A `nil` result resolves as `NSNull`, which React Native surfaces as JS `null`, matching
+    /// Android's `promise.resolve(null)`. This bridge resolves `NSNull` rather than `nil`,
+    /// which React Native would surface as JS `undefined`.
     ///
     /// - Parameters:
     ///   - resolve: React Native's `RCTPromiseResolveBlock`.
@@ -21,7 +23,7 @@ public enum ReactPromise {
     ) -> (String?, PromiseRejection?) -> Void {
         { result, rejection in
             guard let rejection else {
-                resolve(result)
+                resolve(result ?? NSNull())
                 return
             }
             reject(rejection.code, rejection.message, rejection.error)

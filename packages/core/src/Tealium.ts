@@ -323,7 +323,8 @@ export class Tealium {
    */
   // `const` keeps the literal name of an extension written inline in the call,
   // e.g. `extend({ name: "x", create })`. Without it the name widens to
-  // `string`, and `ExtendedBy` would type every property name as that API.
+  // `string`, which `CheckedExtensions` rejects. It can't recover a name that
+  // already widened in a variable, e.g. `const ext = { name: "x", create }`.
   extend<const E extends readonly TealiumExtension<string, unknown>[]>(
     ...extensions: E & CheckedExtensions<E>
   ): this & ExtendedBy<E> {

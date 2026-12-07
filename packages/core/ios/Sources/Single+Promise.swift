@@ -19,10 +19,12 @@ extension Single {
     /// converter may yield no `DataItem` at all.
     ///
     /// A `nil` from the converter completes with a `nil` result rather than a JSON string. The
-    /// native bridge's `.mm` layer resolves that as `NSNull` (a JS `null`, matching Android's
+    /// native bridge resolves that as `NSNull` (a JS `null`, matching Android's
     /// `promise.resolve(null)`) rather than `resolve(nil)`, which RN would surface as JS
-    /// `undefined`. Used for lookups where "absent" has to stay distinguishable from a stored
-    /// JSON `null`, which arrives as the JSON string `"null"`.
+    /// `undefined`: core's `.mm` layer does it directly, and other packages get it through
+    /// [`ReactPromise.completion(resolve:reject:)`](doc:ReactPromise/completion(resolve:reject:)).
+    /// Used for lookups where "absent" has to stay distinguishable from a stored JSON `null`,
+    /// which arrives as the JSON string `"null"`.
     public func subscribe<T, E: Error>(
         _ completion: @escaping (String?, PromiseRejection?) -> Void,
         converter: @escaping (T) -> DataItem?

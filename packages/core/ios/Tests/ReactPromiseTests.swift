@@ -21,7 +21,7 @@ final class ReactPromiseTests: XCTestCase {
         XCTAssertEqual(rejectCount, 0)
     }
 
-    func test_completion_with_nil_result_resolves_with_nil() {
+    func test_completion_with_nil_result_resolves_with_NSNull() {
         var resolved: [Any?] = []
         let completion = ReactPromise.completion(
             resolve: { resolved.append($0) },
@@ -31,7 +31,7 @@ final class ReactPromiseTests: XCTestCase {
         completion(nil, nil)
 
         XCTAssertEqual(resolved.count, 1)
-        XCTAssertNil(resolved.first ?? nil)
+        XCTAssertTrue((resolved.first ?? nil) is NSNull)
     }
 
     func test_completion_with_rejection_rejects_with_code_message_and_error() {
