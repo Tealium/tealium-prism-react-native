@@ -1,0 +1,68 @@
+buildscript {
+  ext.getExtOrDefault = { prop, fallback ->
+    return rootProject.ext.has(prop) ? rootProject.ext.get(prop) : fallback
+  }
+
+  repositories {
+    google()
+    mavenCentral()
+  }
+
+  dependencies {
+    classpath "com.android.tools.build:gradle:8.12.0"
+    // noinspection DifferentKotlinGradleVersion
+    classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:${getExtOrDefault('kotlinVersion', '2.1.20')}"
+  }
+}
+
+apply plugin: "com.android.library"
+apply plugin: "kotlin-android"
+apply plugin: "com.facebook.react"
+
+repositories {
+  maven { url "https://maven.tealiumiq.com/android/releases/" }
+}
+
+android {
+  namespace "com.tealium.prism.reactnative.contextapi"
+
+  compileSdkVersion getExtOrDefault("compileSdkVersion", 36)
+
+  defaultConfig {
+    minSdkVersion getExtOrDefault("minSdkVersion", 24)
+    targetSdkVersion getExtOrDefault("targetSdkVersion", 36)
+  }
+
+  buildTypes {
+    release {
+      minifyEnabled false
+    }
+  }
+
+  // Prism's DataItem/DataObject rely on Android's org.json, so unit tests run under Robolectric,
+  // like the core package's.
+  testOptions {
+    unitTests {
+      returnDefaultValues = true
+      includeAndroidResources = true
+    }
+  }
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  // The core bridge's public helpers (withInstance, subscribe, ErrorCode). The project name is
+  // the one React Native autolinking gives @tealium/prism-react-native. Core exposes prism-core
+  // as an `api` dependency, so the Prism core types come with it.
+  implementation project(":tealium_prism-react-native")
+  // Prism's Context API module (prism-context-api) auto-registers its factory via its
+  // AndroidManifest ComponentDiscoveryService entry, merged in by adding this dependency.
+  implementation "com.tealium.prism:prism-context-api:0.8.0"
+
+  testImplementation "junit:junit:4.13.2"
+  testImplementation "org.robolectric:robolectric:4.13"
+  // ReactApplicationContext is abstract; its only public concrete subclass is the Legacy
+  // Architecture BridgeReactContext. The tests only pass it to the module, so a relaxed mock
+  // is enough.
+  testImplementation "io.mockk:mockk:1.13.13"
+}
