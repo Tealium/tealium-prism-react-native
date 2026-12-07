@@ -1,5 +1,6 @@
 const path = require("path");
 const pkg = require("../packages/core/package.json");
+const contextApiPkg = require("../packages/contextapi/package.json");
 const extensionsPkg = require("../packages/extensions/package.json");
 const jsTransformerPkg = require("../packages/js-transformer/package.json");
 const lifecyclePkg = require("../packages/lifecycle/package.json");
@@ -16,6 +17,13 @@ module.exports = {
       platforms: {
         // Codegen script incorrectly fails without this
         // So we explicitly specify the platforms with empty object
+        ios: {},
+        android: {},
+      },
+    },
+    [contextApiPkg.name]: {
+      root: path.join(__dirname, "../packages/contextapi"),
+      platforms: {
         ios: {},
         android: {},
       },
