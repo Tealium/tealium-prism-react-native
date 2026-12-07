@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tealium/prism-react-native": "workspace:*",
+    "@tealium/prism-react-native-contextapi": "workspace:*",
     "@tealium/prism-react-native-extensions": "workspace:*",
     "@tealium/prism-react-native-js-transformer": "workspace:*",
     "@tealium/prism-react-native-lifecycle": "workspace:*",
