@@ -35,7 +35,7 @@
     "clean": "del-cli android/build lib",
     "build": "bob build",
     "typecheck": "tsc",
-    "test": "jest --passWithNoTests",
+    "test": "jest",
     "lint": "yarn run -T eslint \"src/**/*.{js,ts,tsx}\"",
     "prepack": "yarn build && node -e \"require('fs').copyFileSync('../../LICENSE', 'LICENSE')\"",
     "postpack": "del-cli LICENSE"
@@ -119,6 +119,10 @@
     "preset": "@react-native/jest-preset",
     "modulePathIgnorePatterns": [
       "<rootDir>/lib/"
-    ]
+    ],
+    "moduleNameMapper": {
+      "^@tealium/prism-react-native$": "<rootDir>/../core/src/index",
+      "^@tealium/prism-react-native/extend$": "<rootDir>/../core/src/extend"
+    }
   }
 }
