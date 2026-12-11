@@ -2,8 +2,10 @@ package com.tealium.prism.reactnative.contextapi
 
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
+import com.tealium.prism.contextapi.ContextApi
+import com.tealium.prism.contextapi.contextApi
 import com.tealium.prism.core.api.Tealium
-import com.tealium.prism.reactnative.ErrorCode
+import com.tealium.prism.reactnative.subscribe
 import com.tealium.prism.reactnative.withInstance
 
 class TealiumPrismContextApiModule(reactContext: ReactApplicationContext) :
@@ -14,13 +16,26 @@ class TealiumPrismContextApiModule(reactContext: ReactApplicationContext) :
     }
 
     /**
-     * Fetches the engine response of [engineId] for the instance [instanceId]. Rejects with
-     * `INSTANCE_NOT_FOUND`, from the core bridge's `withInstance`, when there is no such instance.
+     * Fetches the engine response of [engineId] for the instance [instanceId] and resolves
+     * [promise] with it as a JSON string. Rejects with `INSTANCE_NOT_FOUND`, from the core
+     * bridge's `withInstance`, when there is no such instance.
      */
     override fun fetchEngineResponse(instanceId: String, engineId: String, promise: Promise) {
-        Tealium.withInstance(instanceId, promise) {
-            // TODO: Call the SDK's Context API and resolve with the engine response.
-            promise.reject(ErrorCode.PRISM_NATIVE_ERROR, "fetchEngineResponse is not implemented yet.")
+        Tealium.withInstance(instanceId, promise) { instance ->
+            fetchEngineResponse(instance.contextApi, engineId, promise)
         }
+    }
+
+    /**
+     * Fetches the engine response of [engineId] from [contextApi] and resolves [promise] with it
+     * as a JSON string.
+     *
+     * Every failure the Prism SDK reports (module or VisitorId not enabled, module or instance
+     * shut down, empty engine ID, configuration, network) rejects with `PRISM_NATIVE_ERROR` and
+     * the SDK exception's message, or its `toString()` when it has none, via the core bridge's
+     * `subscribe` adapter.
+     */
+    internal fun fetchEngineResponse(contextApi: ContextApi, engineId: String, promise: Promise) {
+        contextApi.fetchEngineResponse(engineId).subscribe(promise, ::engineResponseAsDataItem)
     }
 }
