@@ -1,66 +1,112 @@
 import XCTest
 @testable import TealiumPrismReactNative
 
-/// Unit tests for the adapter from RN's `resolve`/`reject` blocks to the bridge's completion.
+/// Unit tests for how `ReactPromise` settles React Native's `resolve` and `reject` blocks.
 final class ReactPromiseTests: XCTestCase {
 
     private struct TestError: Error {}
 
-    func test_completion_with_result_resolves_with_result_and_does_not_reject() {
-        var resolved: [Any?] = []
-        var rejectCount = 0
-        let completion = ReactPromise.completion(
-            resolve: { resolved.append($0) },
-            reject: { _, _, _ in rejectCount += 1 }
-        )
-
-        completion("{\"key\":1}", nil)
-
-        XCTAssertEqual(resolved.count, 1)
-        XCTAssertEqual(resolved.first as? String, "{\"key\":1}")
-        XCTAssertEqual(rejectCount, 0)
+    private struct DescribedError: LocalizedError {
+        var errorDescription: String? { "described failure" }
     }
 
-    func test_completion_with_nil_result_resolves_with_NSNull() {
-        var resolved: [Any?] = []
-        let completion = ReactPromise.completion(
-            resolve: { resolved.append($0) },
-            reject: { _, _, _ in XCTFail("A completion without a rejection should not reject") }
-        )
+    private struct UndescribedError: LocalizedError {}
 
-        completion(nil, nil)
-
-        XCTAssertEqual(resolved.count, 1)
-        XCTAssertTrue((resolved.first ?? nil) is NSNull)
+    /// Mirrors the Prism SDK's error enums: an associated value, and a `localizedDescription`
+    /// that isn't provided through `LocalizedError`.
+    private enum PlainError: Error {
+        case non200Status(Int)
     }
 
-    func test_completion_with_rejection_rejects_with_code_message_and_error() {
-        var rejected: [(code: String?, message: String?, error: Error?)] = []
-        let completion = ReactPromise.completion(
-            resolve: { _ in XCTFail("A completion with a rejection should not resolve") },
-            reject: { rejected.append((code: $0, message: $1, error: $2)) }
-        )
+    // MARK: - resolve(_:)
 
-        completion(nil, PromiseRejection(code: .prismNativeError, message: "boom", error: TestError()))
+    func test_resolve_with_result_resolves_with_result_and_does_not_reject() {
+        let recording = RecordingPromise()
 
-        guard let rejection = rejected.first, rejected.count == 1 else {
-            XCTFail("Expected exactly one rejection, got \(rejected.count)")
+        recording.promise.resolve("{\"key\":1}")
+
+        XCTAssertEqual(recording.resolved.count, 1)
+        XCTAssertEqual(recording.resolved.first as? String, "{\"key\":1}")
+        XCTAssertTrue(recording.rejected.isEmpty)
+    }
+
+    func test_resolve_with_nil_resolves_with_NSNull() {
+        let recording = RecordingPromise()
+
+        recording.promise.resolve(nil)
+
+        XCTAssertEqual(recording.resolved.count, 1)
+        XCTAssertTrue((recording.resolved.first ?? nil) is NSNull)
+        XCTAssertTrue(recording.rejected.isEmpty)
+    }
+
+    // MARK: - reject(_:message:error:)
+
+    func test_reject_with_message_and_error_rejects_with_code_message_and_error() {
+        let recording = RecordingPromise()
+
+        recording.promise.reject(.prismNativeError, message: "boom", error: TestError())
+
+        guard let rejection = recording.rejected.first, recording.rejected.count == 1 else {
+            XCTFail("Expected exactly one rejection, got \(recording.rejected.count)")
             return
         }
         XCTAssertEqual(rejection.code, ErrorCode.prismNativeError.rawValue)
         XCTAssertEqual(rejection.message, "boom")
         XCTAssertTrue(rejection.error is TestError)
+        XCTAssertTrue(recording.resolved.isEmpty)
     }
 
-    func test_completion_with_result_and_rejection_rejects() {
-        var rejectCount = 0
-        let completion = ReactPromise.completion(
-            resolve: { _ in XCTFail("A rejection should take precedence over a result") },
-            reject: { _, _, _ in rejectCount += 1 }
-        )
+    func test_reject_with_message_only_rejects_without_error() {
+        let recording = RecordingPromise()
 
-        completion("ignored", PromiseRejection(code: .dataParseError, message: "bad data"))
+        recording.promise.reject(.instanceNotFound, message: "No instance")
 
-        XCTAssertEqual(rejectCount, 1)
+        guard let rejection = recording.rejected.first, recording.rejected.count == 1 else {
+            XCTFail("Expected exactly one rejection, got \(recording.rejected.count)")
+            return
+        }
+        XCTAssertEqual(rejection.code, ErrorCode.instanceNotFound.rawValue)
+        XCTAssertEqual(rejection.message, "No instance")
+        XCTAssertNil(rejection.error)
+    }
+
+    // MARK: - reject(_:error:)
+
+    func test_reject_with_localized_error_uses_error_description() {
+        let recording = RecordingPromise()
+
+        recording.promise.reject(.prismNativeError, error: DescribedError())
+
+        guard let rejection = recording.rejected.first, recording.rejected.count == 1 else {
+            XCTFail("Expected exactly one rejection, got \(recording.rejected.count)")
+            return
+        }
+        XCTAssertEqual(rejection.code, ErrorCode.prismNativeError.rawValue)
+        XCTAssertEqual(rejection.message, "described failure")
+        XCTAssertTrue(rejection.error is DescribedError)
+    }
+
+    func test_reject_with_plain_error_uses_string_describing_error() {
+        let recording = RecordingPromise()
+        let error = PlainError.non200Status(404)
+
+        recording.promise.reject(.prismNativeError, error: error)
+
+        guard let message = recording.rejected.first?.message else {
+            XCTFail("Expected a rejection with a message")
+            return
+        }
+        XCTAssertEqual(message, String(describing: error))
+        XCTAssertTrue(message.contains("non200Status(404)"))
+    }
+
+    func test_reject_with_localized_error_without_description_uses_string_describing_error() {
+        let recording = RecordingPromise()
+        let error = UndescribedError()
+
+        recording.promise.reject(.prismNativeError, error: error)
+
+        XCTAssertEqual(recording.rejected.first?.message, String(describing: error))
     }
 }

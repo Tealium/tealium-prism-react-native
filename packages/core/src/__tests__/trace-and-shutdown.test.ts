@@ -1,6 +1,6 @@
 // Verifies the void-returning Trace methods and shutdown() normalize the
-// native result to undefined: both resolve with no payload (nil on iOS,
-// surfacing as JS undefined; null on Android, surfacing as JS null).
+// native result to undefined: this repo's native bridge resolves `null` on
+// both platforms (`NSNull` on iOS, `null` on Android).
 jest.mock("../NativeTealiumPrismReactNative", () => ({
   __esModule: true,
   default: {

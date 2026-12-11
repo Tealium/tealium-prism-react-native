@@ -384,8 +384,9 @@ export class Tealium {
     this._isShutdown = true;
     instances.delete(this.instanceId);
 
-    // Native resolves with no payload (nil on iOS, null on Android); normalize
-    // to undefined so the result is identical on both platforms.
+    // This repo's native bridge resolves `null` on both platforms (`NSNull` on
+    // iOS, `null` on Android); normalize it to undefined like every other
+    // Promise<void> method.
     return NativeTealiumPrismReactNative.shutdown(this.instanceId).then(
       () => undefined
     );

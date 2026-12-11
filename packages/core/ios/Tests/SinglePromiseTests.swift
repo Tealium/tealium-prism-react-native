@@ -2,7 +2,7 @@ import XCTest
 import TealiumPrism
 @testable import TealiumPrismReactNative
 
-/// Unit tests for the bridge's `SingleResult` -> promise completion adapters, which every
+/// Unit tests for the bridge's `SingleResult` -> `ReactPromise` adapters, which every
 /// promise-returning bridge method goes through.
 final class SinglePromiseTests: XCTestCase {
 
@@ -12,106 +12,122 @@ final class SinglePromiseTests: XCTestCase {
 
     private let timeout: TimeInterval = 1.0
 
+    /// Returns a `RecordingPromise` whose first settlement fulfills a new expectation.
+    private func recordingPromise() -> RecordingPromise {
+        let recording = RecordingPromise()
+        let settled = expectation(description: "Promise is settled")
+        recording.onSettled = settled.fulfill
+        return recording
+    }
+
+    // MARK: - subscribe(_:)
+
+    func test_subscribe_without_converter_resolves_with_json_encoded_value() {
+        let single = Observables.just(Result<String, Error>.success("visitor-123")).asSingle(queue: .main)
+        let recording = recordingPromise()
+
+        single.subscribe(recording.promise)
+
+        waitForExpectations(timeout: timeout)
+        XCTAssertEqual(recording.resolved.count, 1)
+        XCTAssertEqual(recording.resolved.first as? String, "\"visitor-123\"")
+        XCTAssertTrue(recording.rejected.isEmpty)
+    }
+
     // MARK: - subscribe(_:converter:)
 
-    func test_subscribe_with_string_success_completes_with_json_encoded_string() {
+    func test_subscribe_with_string_success_resolves_with_json_encoded_string() {
         let single = Observables.just(Result<String, Error>.success("visitor-123")).asSingle(queue: .main)
-        let completed = expectation(description: "Completion is called")
+        let recording = recordingPromise()
 
-        single.subscribe({ value, rejection in
-            XCTAssertEqual(value, "\"visitor-123\"")
-            XCTAssertNil(rejection)
-            completed.fulfill()
-        }, converter: { DataItem(value: $0) })
+        single.subscribe(recording.promise, converter: { DataItem(value: $0) })
 
-        wait(for: [completed], timeout: timeout)
+        waitForExpectations(timeout: timeout)
+        XCTAssertEqual(recording.resolved.count, 1)
+        XCTAssertEqual(recording.resolved.first as? String, "\"visitor-123\"")
+        XCTAssertTrue(recording.rejected.isEmpty)
     }
 
-    func test_subscribe_with_failure_completes_with_prism_native_error() {
+    func test_subscribe_with_failure_rejects_with_prism_native_error() {
         let single = Observables.just(Result<String, Error>.failure(TestError())).asSingle(queue: .main)
-        let completed = expectation(description: "Completion is called")
+        let recording = recordingPromise()
 
-        single.subscribe({ value, rejection in
-            defer { completed.fulfill() }
-            XCTAssertNil(value)
-            guard let rejection else {
-                XCTFail("A failed Single should complete with a rejection")
-                return
-            }
-            XCTAssertEqual(rejection.code, ErrorCode.prismNativeError.rawValue)
-            XCTAssertEqual(rejection.message, "boom")
-            XCTAssertTrue(rejection.error is TestError)
-        }, converter: { DataItem(value: $0) })
+        single.subscribe(recording.promise, converter: { DataItem(value: $0) })
 
-        wait(for: [completed], timeout: timeout)
+        waitForExpectations(timeout: timeout)
+        guard let rejection = recording.rejected.first, recording.rejected.count == 1 else {
+            XCTFail("A failed Single should reject exactly once, got \(recording.rejected.count)")
+            return
+        }
+        XCTAssertEqual(rejection.code, ErrorCode.prismNativeError.rawValue)
+        XCTAssertEqual(rejection.message, "boom")
+        XCTAssertTrue(rejection.error is TestError)
+        XCTAssertTrue(recording.resolved.isEmpty)
     }
 
-    func test_subscribe_with_completion_without_emission_completes_with_tealium_cancelled() {
+    func test_subscribe_with_completion_without_emission_rejects_with_tealium_cancelled() {
         let observable: Observable<Result<String, Error>> = Observables.empty()
         let single = observable.asSingle(queue: .main)
-        let completed = expectation(description: "Completion is called")
+        let recording = recordingPromise()
 
-        single.subscribe({ value, rejection in
-            XCTAssertNil(value)
-            XCTAssertEqual(rejection?.code, ErrorCode.tealiumCancelled.rawValue)
-            completed.fulfill()
-        }, converter: { DataItem(value: $0) })
+        single.subscribe(recording.promise, converter: { DataItem(value: $0) })
 
-        wait(for: [completed], timeout: timeout)
+        waitForExpectations(timeout: timeout)
+        XCTAssertEqual(recording.rejected.count, 1)
+        XCTAssertEqual(recording.rejected.first?.code, ErrorCode.tealiumCancelled.rawValue)
+        XCTAssertTrue(recording.resolved.isEmpty)
     }
 
-    // MARK: - subscribe(_:converter:) with a nullable converter
+    // MARK: - subscribeNullable(_:converter:)
 
-    func test_subscribe_with_nil_conversion_completes_with_nil_result() {
+    func test_subscribeNullable_with_nil_conversion_resolves_with_NSNull() {
         let single = Observables.just(Result<String, Error>.success("absent")).asSingle(queue: .main)
-        let completed = expectation(description: "Completion is called")
+        let recording = recordingPromise()
 
-        single.subscribe({ value, rejection in
-            XCTAssertNil(value)
-            XCTAssertNil(rejection)
-            completed.fulfill()
-        }, converter: { _ in nil })
+        single.subscribeNullable(recording.promise, converter: { _ in nil })
 
-        wait(for: [completed], timeout: timeout)
+        waitForExpectations(timeout: timeout)
+        XCTAssertEqual(recording.resolved.count, 1)
+        XCTAssertTrue((recording.resolved.first ?? nil) is NSNull)
+        XCTAssertTrue(recording.rejected.isEmpty)
     }
 
-    func test_subscribe_with_stored_null_completes_with_json_null_string() throws {
+    func test_subscribeNullable_with_stored_null_resolves_with_json_null_string() throws {
         let storedNull = try DataItem(jsonString: "null")
         let single = Observables.just(Result<String, Error>.success("stored")).asSingle(queue: .main)
-        let completed = expectation(description: "Completion is called")
+        let recording = recordingPromise()
 
-        single.subscribe({ value, rejection in
-            XCTAssertEqual(value, "null")
-            XCTAssertNil(rejection)
-            completed.fulfill()
-        }, converter: { _ in storedNull })
+        single.subscribeNullable(recording.promise, converter: { _ in storedNull })
 
-        wait(for: [completed], timeout: timeout)
+        waitForExpectations(timeout: timeout)
+        XCTAssertEqual(recording.resolved.count, 1)
+        XCTAssertEqual(recording.resolved.first as? String, "null")
+        XCTAssertTrue(recording.rejected.isEmpty)
     }
 
     // MARK: - subscribeVoid(_:)
 
-    func test_subscribeVoid_with_success_completes_without_rejection() {
+    func test_subscribeVoid_with_success_resolves_with_NSNull() {
         let single = Observables.just(Result<Void, Error>.success(())).asSingle(queue: .main)
-        let completed = expectation(description: "Completion is called")
+        let recording = recordingPromise()
 
-        single.subscribeVoid { rejection in
-            XCTAssertNil(rejection)
-            completed.fulfill()
-        }
+        single.subscribeVoid(recording.promise)
 
-        wait(for: [completed], timeout: timeout)
+        waitForExpectations(timeout: timeout)
+        XCTAssertEqual(recording.resolved.count, 1)
+        XCTAssertTrue((recording.resolved.first ?? nil) is NSNull)
+        XCTAssertTrue(recording.rejected.isEmpty)
     }
 
-    func test_subscribeVoid_with_failure_completes_with_prism_native_error() {
+    func test_subscribeVoid_with_failure_rejects_with_prism_native_error() {
         let single = Observables.just(Result<Void, Error>.failure(TestError())).asSingle(queue: .main)
-        let completed = expectation(description: "Completion is called")
+        let recording = recordingPromise()
 
-        single.subscribeVoid { rejection in
-            XCTAssertEqual(rejection?.code, ErrorCode.prismNativeError.rawValue)
-            completed.fulfill()
-        }
+        single.subscribeVoid(recording.promise)
 
-        wait(for: [completed], timeout: timeout)
+        waitForExpectations(timeout: timeout)
+        XCTAssertEqual(recording.rejected.count, 1)
+        XCTAssertEqual(recording.rejected.first?.code, ErrorCode.prismNativeError.rawValue)
+        XCTAssertTrue(recording.resolved.isEmpty)
     }
 }

@@ -2,49 +2,51 @@ import Foundation
 import TealiumPrism
 
 extension Single {
+    /// Subscribes to this `SingleResult`, resolving `promise` with the JSON string of the emitted
+    /// `DataInputConvertible` value on success, or rejecting it with the error on failure.
+    /// Delegates to [`Single.subscribe(_:converter:)`](doc:Single/subscribe(_:converter:)) with
+    /// `DataItem(converting:)`.
+    public func subscribe<T: DataInputConvertible, E: Error>(
+        _ promise: ReactPromise
+    ) where Element == Result<T, E> {
+        subscribe(promise, converter: { DataItem(converting: $0) })
+    }
+
     /// Subscribes to this `SingleResult`, converting the emitted value to a `DataItem` via
-    /// [converter] and completing with its JSON string on success, or with an `NSError`
-    /// carrying the underlying error on failure.
+    /// `converter` and resolving `promise` with its JSON string on success, or rejecting it with
+    /// the error on failure. Delegates to
+    /// [`Single.subscribeNullable(_:converter:)`](doc:Single/subscribeNullable(_:converter:));
+    /// a non-optional converter never hits its `nil` branch.
     ///
-    /// The subscription is a one-shot: it completes on first emission and the SDK retains
-    /// it internally until then, so we don't retain the returned `Disposable`.
+    /// The subscription is a one-shot: it completes on first emission and the SDK retains it
+    /// internally until then, so we don't retain the returned `Disposable`.
     public func subscribe<T, E: Error>(
-        _ completion: @escaping (String?, PromiseRejection?) -> Void,
+        _ promise: ReactPromise,
         converter: @escaping (T) -> DataItem
     ) where Element == Result<T, E> {
-        subscribe(completion, nullableConverter: converter)
+        subscribeNullable(promise, converter: converter)
     }
 
-    /// Variant of [`Single.subscribe(_:converter:)`](doc:Single/subscribe(_:converter:)) whose
-    /// converter may yield no `DataItem` at all.
+    /// Subscribes to this `SingleResult` for a payload-less result (the SDK's `Void`), resolving
+    /// `promise` with no value (a JS `null`) on success or rejecting it with the error on failure.
+    /// Delegates to [`Single.subscribeNullable(_:converter:)`](doc:Single/subscribeNullable(_:converter:))
+    /// with a converter that always yields no `DataItem`.
+    public func subscribeVoid<T, E: Error>(
+        _ promise: ReactPromise
+    ) where Element == Result<T, E> {
+        subscribeNullable(promise, converter: { _ in nil })
+    }
+
+    /// Subscribes to this `SingleResult`, converting the emitted value to a `DataItem` via
+    /// `converter`. Resolves `promise` with no value (a JS `null`) when `converter` returns `nil`,
+    /// and with the `DataItem`'s JSON string otherwise, or rejects `promise` with the error on
+    /// failure.
     ///
-    /// A `nil` from the converter completes with a `nil` result rather than a JSON string. The
-    /// native bridge resolves that as `NSNull` (a JS `null`, matching Android's
-    /// `promise.resolve(null)`) rather than `resolve(nil)`, which RN would surface as JS
-    /// `undefined`: core's `.mm` layer does it directly, and other packages get it through
-    /// [`ReactPromise.completion(resolve:reject:)`](doc:ReactPromise/completion(resolve:reject:)).
     /// Used for lookups where "absent" has to stay distinguishable from a stored JSON `null`,
     /// which arrives as the JSON string `"null"`.
-    public func subscribe<T, E: Error>(
-        _ completion: @escaping (String?, PromiseRejection?) -> Void,
+    public func subscribeNullable<T, E: Error>(
+        _ promise: ReactPromise,
         converter: @escaping (T) -> DataItem?
-    ) where Element == Result<T, E> {
-        subscribe(completion, nullableConverter: converter)
-    }
-
-    /// Subscribes to this `SingleResult` for a payload-less result (the SDK's `Void`),
-    /// completing with `nil` on success or a `PromiseRejection` on failure. Delegates to the
-    /// shared implementation with a converter that always yields no `DataItem`.
-    public func subscribeVoid<T, E: Error>(
-        _ completion: @escaping (PromiseRejection?) -> Void
-    ) where Element == Result<T, E> {
-        subscribe({ _, rejection in completion(rejection) }, nullableConverter: { _ in nil })
-    }
-
-    /// Shared implementation of the two `subscribe(_:converter:)` overloads and `subscribeVoid`.
-    private func subscribe<T, E: Error>(
-        _ completion: @escaping (String?, PromiseRejection?) -> Void,
-        nullableConverter: @escaping (T) -> DataItem?
     ) where Element == Result<T, E> {
         var emitted = false
         subscribe(
@@ -52,32 +54,19 @@ extension Single {
                 emitted = true
                 switch result {
                 case .success(let value):
-                    guard let dataItem = nullableConverter(value) else {
-                        completion(nil, nil)
-                        return
-                    }
                     do {
-                        completion(try dataItem.serialize(), nil)
+                        promise.resolve(try converter(value)?.serialize())
                     } catch {
                         // Should never happen if the DataItem contains only json encodable values.
-                        completion(nil, PromiseRejection(
-                            code: .dataParseError,
-                            error: error
-                        ))
+                        promise.reject(.dataParseError, error: error)
                     }
                 case .failure(let error):
-                    completion(nil, PromiseRejection(
-                        code: .prismNativeError,
-                        error: error
-                    ))
+                    promise.reject(.prismNativeError, error: error)
                 }
             },
             onComplete: {
                 if !emitted {
-                    completion(nil, PromiseRejection(
-                        code: .tealiumCancelled,
-                        message: "Single completed without emitting a value"
-                    ))
+                    promise.reject(.tealiumCancelled, message: "Single completed without emitting a value")
                 }
             }
         )

@@ -1,9 +1,9 @@
 import { TurboModuleRegistry, type TurboModule } from "react-native";
 
 /**
- * Every `Promise<void>` method resolves with no value: `nil` on iOS surfaces as
- * JS `undefined`, `null` on Android surfaces as JS `null` (per this repo's
- * native bridge), and the JS wrapper normalizes both to `undefined`.
+ * Every `Promise<void>` method resolves with no value: this repo's native bridge
+ * resolves `null` on both platforms (`NSNull` on iOS, `null` on Android), and
+ * the JS wrapper normalizes it to `undefined`.
  */
 export interface Spec extends TurboModule {
   getSdkVersion(): Promise<string>;

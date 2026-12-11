@@ -7,8 +7,10 @@
  * to `Tealium.extend`. Inside the extension, {@link createModuleProxy} gives
  * the API the same shutdown-aware dispatch the built-in modules use. On the
  * native side, the matching helpers are this package's public bridge helpers:
- * `ErrorCode`, `withInstance` and the `subscribe` promise adapters on both
- * platforms, plus `PromiseRejection` on iOS.
+ * `ErrorCode`, `withInstance` and the `subscribe`, `subscribeNullable` and
+ * `subscribeVoid` promise adapters on both platforms, plus `ReactPromise` on
+ * iOS, which wraps the `resolve` and `reject` blocks React Native passes to a
+ * module method.
  *
  * @packageDocumentation
  * @module @tealium/prism-react-native/extend
