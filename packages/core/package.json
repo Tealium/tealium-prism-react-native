@@ -10,6 +10,11 @@
       "types": "./lib/typescript/src/index.d.ts",
       "default": "./lib/module/index.js"
     },
+    "./extend": {
+      "source": "./src/extend.ts",
+      "types": "./lib/typescript/src/extend.d.ts",
+      "default": "./lib/module/extend.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
@@ -80,7 +85,13 @@
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": ">=0.85"
+    "react-native": ">=0.85",
+    "typescript": ">=5.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    }
   },
   "packageManager": "yarn@4.11.0",
   "react-native-builder-bob": {

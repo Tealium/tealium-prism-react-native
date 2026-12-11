@@ -1,8 +1,16 @@
+/**
+ * The Tealium Prism SDK for React Native: create a {@link Tealium} instance,
+ * then track events and use its modules.
+ *
+ * @packageDocumentation
+ * @module @tealium/prism-react-native
+ */
 import NativeTealiumPrismReactNative from "./NativeTealiumPrismReactNative";
 import { serialize } from "./serialization";
 import type { JsonValue } from "./types";
 import { ErrorCode } from "./ErrorCode";
 import { tealiumError } from "./errors";
+import { CORE_NATIVE_MODULE_NAME } from "./modules/ModuleProxy";
 export { ErrorCode } from "./ErrorCode";
 export type { TealiumError, TealiumErrorCode } from "./errors";
 
@@ -16,6 +24,7 @@ export type {
 } from "./types";
 export { Environment } from "./types";
 export { Tealium } from "./Tealium";
+export type { TealiumExtension, ExtendedBy } from "./modules/TealiumExtension";
 export type { Trace } from "./modules/Trace";
 export type { VisitorIdManager } from "./modules/VisitorIdManager";
 export type { DataLayer } from "./modules/DataLayer";
@@ -38,7 +47,12 @@ export type { DataLayer } from "./modules/DataLayer";
  */
 export function getSdkVersion(): Promise<string> {
   if (!NativeTealiumPrismReactNative) {
-    return Promise.reject(tealiumError(ErrorCode.NATIVE_MODULE_NOT_REGISTERED));
+    return Promise.reject(
+      tealiumError(
+        ErrorCode.NATIVE_MODULE_NOT_REGISTERED,
+        CORE_NATIVE_MODULE_NAME
+      )
+    );
   }
   return NativeTealiumPrismReactNative.getSdkVersion();
 }
@@ -61,7 +75,12 @@ export function getSdkVersion(): Promise<string> {
  */
 export function _echoJsonValue(input: JsonValue): Promise<JsonValue> {
   if (!NativeTealiumPrismReactNative) {
-    return Promise.reject(tealiumError(ErrorCode.NATIVE_MODULE_NOT_REGISTERED));
+    return Promise.reject(
+      tealiumError(
+        ErrorCode.NATIVE_MODULE_NOT_REGISTERED,
+        CORE_NATIVE_MODULE_NAME
+      )
+    );
   }
   return NativeTealiumPrismReactNative.echoJsonValue(serialize(input)).then(
     (result) => {

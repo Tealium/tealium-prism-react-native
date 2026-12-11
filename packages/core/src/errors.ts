@@ -27,7 +27,7 @@ export interface TealiumError extends Error {
 }
 
 type TealiumErrorParams = {
-  NATIVE_MODULE_NOT_REGISTERED: [];
+  NATIVE_MODULE_NOT_REGISTERED: [nativeModuleName: string];
   INSTANCE_SHUT_DOWN: [instanceId: string];
   DATA_PARSE_ERROR: [context: string, rawValue: string];
 };
@@ -35,8 +35,8 @@ type TealiumErrorParams = {
 const ErrorMessages: {
   [C in keyof TealiumErrorParams]: (...args: TealiumErrorParams[C]) => string;
 } = {
-  NATIVE_MODULE_NOT_REGISTERED: () =>
-    "TealiumPrismReactNative native module is not registered.",
+  NATIVE_MODULE_NOT_REGISTERED: (nativeModuleName) =>
+    `${nativeModuleName} native module is not registered.`,
   INSTANCE_SHUT_DOWN: (instanceId) =>
     `Tealium instance "${instanceId}" has been shut down.`,
   DATA_PARSE_ERROR: (context, rawValue) =>
