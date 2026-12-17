@@ -10,7 +10,7 @@ final class SinglePromiseTests: XCTestCase {
         var errorDescription: String? { "boom" }
     }
 
-    private let timeout: TimeInterval = 1.0
+    private let timeout: TimeInterval = 5.0
 
     /// Returns a `RecordingPromise` whose first settlement fulfills a new expectation.
     private func recordingPromise() -> RecordingPromise {

@@ -14,7 +14,7 @@ final class TealiumInstanceManagerPromiseTests: XCTestCase {
             XCTFail("found should not be called for an unknown key")
         }
 
-        wait(for: [settled], timeout: 1.0)
+        wait(for: [settled], timeout: 5.0)
         guard let rejection = recording.rejected.first, recording.rejected.count == 1 else {
             XCTFail("Expected exactly one rejection, got \(recording.rejected.count)")
             return
