@@ -1,4 +1,5 @@
 import type { ModuleProxy } from "./ModuleProxy";
+import type { NativeModule } from "../Tealium";
 import type { TrackResult } from "../types";
 import { parseTrackResult } from "../serialization";
 
@@ -22,7 +23,7 @@ import { parseTrackResult } from "../serialization";
  */
 export class Trace {
   /** @internal Constructed by {@link Tealium}; not part of the public API. */
-  constructor(private readonly proxy: ModuleProxy) {}
+  constructor(private readonly proxy: ModuleProxy<NativeModule>) {}
 
   /**
    * Joins a trace. The SDK adds the trace ID to every later dispatch until you

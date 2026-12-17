@@ -1,4 +1,5 @@
 import type { ModuleProxy } from "./ModuleProxy";
+import type { NativeModule } from "../Tealium";
 import type { Expiry, JsonValue, JsonValueObject } from "../types";
 import { encodeExpiry, parseJsonValue, serialize } from "../serialization";
 
@@ -8,7 +9,7 @@ import { encodeExpiry, parseJsonValue, serialize } from "../serialization";
  */
 export class DataLayer {
   /** @internal Constructed by {@link Tealium}; not part of the public API. */
-  constructor(private readonly proxy: ModuleProxy) {}
+  constructor(private readonly proxy: ModuleProxy<NativeModule>) {}
 
   /**
    * Stores every key/value pair in `data`, replacing any existing value for

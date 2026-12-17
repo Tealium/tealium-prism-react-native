@@ -10,7 +10,7 @@ import { serialize } from "./serialization";
 import type { JsonValue } from "./types";
 import { ErrorCode } from "./ErrorCode";
 import { tealiumError } from "./errors";
-import { CORE_NATIVE_MODULE_NAME } from "./modules/ModuleProxy";
+import { CORE_NATIVE_MODULE_NAME } from "./Tealium";
 export { ErrorCode } from "./ErrorCode";
 export type { TealiumError, TealiumErrorCode } from "./errors";
 

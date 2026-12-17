@@ -133,9 +133,6 @@ class PromiseAdaptersTest {
     }
 
     /**
-     * A [Single] that synchronously emits [emissions] in order, then completes, on subscription.
-     */
-    /**
      * Mirrors SDK exceptions such as `NetworkException.Non200Exception`, which carry their details
      * only in `toString()` and have no message.
      */
@@ -143,6 +140,9 @@ class PromiseAdaptersTest {
         override fun toString(): String = "MessagelessException($statusCode)"
     }
 
+    /**
+     * A [Single] that synchronously emits [emissions] in order, then completes, on subscription.
+     */
     private class FakeSingle<T>(private vararg val emissions: T) : Single<T> {
         override fun subscribe(observer: Observer<T>): Disposable {
             emissions.forEach(observer::onNext)

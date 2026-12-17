@@ -1,39 +1,49 @@
-import type NativeTealiumPrismReactNative from "../NativeTealiumPrismReactNative";
-
-/** The registered native TurboModule of this package, in its non-null form. */
-export type NativeModule = NonNullable<typeof NativeTealiumPrismReactNative>;
-
-/** Name this package's TurboModule is registered under on both platforms. */
-export const CORE_NATIVE_MODULE_NAME = "TealiumPrismReactNative";
-
 /**
- * Generic handle a sub-module uses to reach its native TurboModule, mirroring
- * the native `moduleProxy`. Bundles the instance id and shutdown-aware
- * dispatch so a module never touches the native binding or shutdown flag
- * directly. Module-specific concerns (e.g. track-result parsing) stay in their
- * own helpers.
+ * Handle through which a JS API calls its native TurboModule for one
+ * `Tealium` instance. Get one from the host that `TealiumExtension.create`
+ * receives: {@link TealiumExtensionHost.createModuleProxy}.
  *
- * `N` is the TurboModule the sub-module calls: this package's own by default,
- * or an optional package's own TurboModule when the proxy comes from
- * `createModuleProxy` in the `@tealium/prism-react-native/extend` entry
- * point.
+ * @remarks
+ * {@link ModuleProxy.instanceId} names an account and profile, not one
+ * instance: a new instance for the same account and profile gets the same
+ * id. {@link ModuleProxy.withNative} still rejects every call made after
+ * this proxy's instance is shut down, even after the new instance exists.
+ *
+ * Unlike the Prism SDKs' type of the same name, it wraps a TurboModule, not a
+ * Prism `Module`, and does not itself check whether the Prism module is
+ * enabled.
+ *
+ * @typeParam N - Type of the TurboModule, such as
+ *   `NonNullable<typeof NativeMyModule>`, where `NativeMyModule` is the
+ *   default export of the module's spec file.
+ *
+ * @example
+ * ```ts
+ * proxy.withNative((native) => native.doSomething(proxy.instanceId, input));
+ * ```
  */
-export interface ModuleProxy<N = NativeModule> {
+export interface ModuleProxy<N> {
   /**
-   * Id of the `Tealium` instance, the `"{account}-{profile}"` key the
-   * native bridge looks the instance up by. Pass it to every native call.
+   * Id of the `Tealium` instance this proxy is bound to: the same value as
+   * that instance's `instanceId`. Pass it to each native method that acts on
+   * the instance, inside {@link ModuleProxy.withNative}.
    */
   readonly instanceId: string;
   /**
    * Runs `action` against the native module and returns its Promise.
    *
-   * Checks at call time, rejecting without running `action`: with
-   * `INSTANCE_SHUT_DOWN` once the instance was shut down, and with
-   * `NATIVE_MODULE_NOT_REGISTERED` when the native module is missing. A
-   * synchronous throw from `action` also becomes a rejection.
+   * @remarks
+   * Before running `action`, each call checks the following, in order. If a
+   * check fails, the call rejects with a `TealiumError` and `action` does not
+   * run:
    *
-   * @param action - Calls the native module.
-   * @returns The Promise `action` returns.
+   * - `INSTANCE_SHUT_DOWN` if the instance has been shut down.
+   * - `NATIVE_MODULE_NOT_REGISTERED` if the native module is not registered.
+   *
+   * @param action - Calls the native module and returns its Promise.
+   * @returns The Promise `action` returns, so native results and rejections
+   *   reach the caller unchanged. If `action` throws, the Promise rejects with
+   *   the thrown value.
    */
   withNative<T>(action: (native: N) => Promise<T>): Promise<T>;
 }

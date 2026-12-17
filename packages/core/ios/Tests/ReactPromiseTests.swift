@@ -36,7 +36,7 @@ final class ReactPromiseTests: XCTestCase {
         recording.promise.resolve(nil)
 
         XCTAssertEqual(recording.resolved.count, 1)
-        XCTAssertTrue((recording.resolved.first ?? nil) is NSNull)
+        XCTAssertTrue(recording.resolved.first is NSNull, "resolved: \(recording.resolved)")
         XCTAssertTrue(recording.rejected.isEmpty)
     }
 

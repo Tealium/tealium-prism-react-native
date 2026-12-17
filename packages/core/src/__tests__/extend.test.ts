@@ -1,5 +1,5 @@
-// Verifies the extension point for optional packages: the shutdown-aware
-// `createModuleProxy` from the `/extend` entry point, and `Tealium.extend`.
+// Verifies the extension point for optional packages: `Tealium.extend`, and
+// the shutdown-aware proxy from the host it passes to an extension's `create`.
 jest.mock("../NativeTealiumPrismReactNative", () => ({
   __esModule: true,
   default: {
@@ -11,7 +11,7 @@ jest.mock("../NativeTealiumPrismReactNative", () => ({
 }));
 
 import { Tealium, ErrorCode, type ExtendedBy } from "../index";
-import { createModuleProxy, type TealiumExtension } from "../extend";
+import type { ModuleProxy, TealiumExtension } from "../extend";
 
 interface FakeNative {
   fetch(instanceId: string, value: string): Promise<string>;
@@ -35,15 +35,32 @@ function makeExtension<const Name extends string>(
   return { name, create: jest.fn(() => api) };
 }
 
-describe("createModuleProxy", () => {
+/**
+ * Gets a proxy the way an optional package does: from the host that
+ * `Tealium.extend` passes to the extension's `create`.
+ */
+function proxyFor<N>(
+  tealium: Tealium,
+  native: N | null | undefined
+): ModuleProxy<N> {
+  const extension: TealiumExtension<"proxyHolder", ModuleProxy<N>> = {
+    name: "proxyHolder",
+    create: (_tealium, { createModuleProxy }) =>
+      createModuleProxy(native, FAKE_MODULE_NAME),
+  };
+  return tealium.extend(extension).proxyHolder;
+}
+
+/** The host `Tealium.extend` passes to `create`, as a Jest matcher. */
+const anyHost = expect.objectContaining({
+  createModuleProxy: expect.any(Function),
+});
+
+describe("TealiumExtensionHost.createModuleProxy", () => {
   it("exposes the instance id of the Tealium instance", () => {
     const tealium = Tealium.create("account", "proxy-instance-id", "dev");
 
-    const proxy = createModuleProxy(
-      tealium,
-      makeFakeNative(),
-      FAKE_MODULE_NAME
-    );
+    const proxy = proxyFor(tealium, makeFakeNative());
 
     expect(proxy.instanceId).toBe(tealium.instanceId);
   });
@@ -51,7 +68,7 @@ describe("createModuleProxy", () => {
   it("runs the action against the native module while the instance is live", async () => {
     const tealium = Tealium.create("account", "proxy-live", "dev");
     const native = makeFakeNative();
-    const proxy = createModuleProxy(tealium, native, FAKE_MODULE_NAME);
+    const proxy = proxyFor(tealium, native);
 
     const result = await proxy.withNative((module) =>
       module.fetch(proxy.instanceId, "value")
@@ -63,11 +80,7 @@ describe("createModuleProxy", () => {
 
   it("passes a rejection from the action through unchanged", async () => {
     const tealium = Tealium.create("account", "proxy-action-rejects", "dev");
-    const proxy = createModuleProxy(
-      tealium,
-      makeFakeNative(),
-      FAKE_MODULE_NAME
-    );
+    const proxy = proxyFor(tealium, makeFakeNative());
     const error = new Error("native failure");
 
     await expect(proxy.withNative(() => Promise.reject(error))).rejects.toBe(
@@ -77,11 +90,7 @@ describe("createModuleProxy", () => {
 
   it("turns a synchronous throw from the action into a rejection", async () => {
     const tealium = Tealium.create("account", "proxy-action-throws", "dev");
-    const proxy = createModuleProxy(
-      tealium,
-      makeFakeNative(),
-      FAKE_MODULE_NAME
-    );
+    const proxy = proxyFor(tealium, makeFakeNative());
     const error = new Error("thrown synchronously");
 
     await expect(
@@ -94,7 +103,7 @@ describe("createModuleProxy", () => {
   it("rejects with INSTANCE_SHUT_DOWN after shutdown, even for a proxy built before it", async () => {
     const tealium = Tealium.create("account", "proxy-shut-down", "dev");
     const native = makeFakeNative();
-    const proxy = createModuleProxy(tealium, native, FAKE_MODULE_NAME);
+    const proxy = proxyFor(tealium, native);
 
     await tealium.shutdown();
 
@@ -110,7 +119,7 @@ describe("createModuleProxy", () => {
   it("keeps rejecting for the shut-down instance after a new instance is created for the same key", async () => {
     const tealium = Tealium.create("account", "proxy-stale-key", "dev");
     const native = makeFakeNative();
-    const staleProxy = createModuleProxy(tealium, native, FAKE_MODULE_NAME);
+    const staleProxy = proxyFor(tealium, native);
     await tealium.shutdown();
 
     const recreated = Tealium.create("account", "proxy-stale-key", "dev");
@@ -133,11 +142,7 @@ describe("createModuleProxy", () => {
         `proxy-missing-${missing}`,
         "dev"
       );
-      const proxy = createModuleProxy<FakeNative>(
-        tealium,
-        missing,
-        FAKE_MODULE_NAME
-      );
+      const proxy = proxyFor<FakeNative>(tealium, missing);
       const action = jest.fn((module: FakeNative) =>
         module.fetch("id", "value")
       );
@@ -156,11 +161,7 @@ describe("createModuleProxy", () => {
       "proxy-shut-down-and-missing",
       "dev"
     );
-    const proxy = createModuleProxy<FakeNative>(
-      tealium,
-      null,
-      FAKE_MODULE_NAME
-    );
+    const proxy = proxyFor<FakeNative>(tealium, null);
 
     await tealium.shutdown();
 
@@ -193,7 +194,7 @@ describe("Tealium.extend", () => {
     expect(extended).toBe(tealium);
     expect(extended.greeter).toBe(api);
     expect(extension.create).toHaveBeenCalledTimes(1);
-    expect(extension.create).toHaveBeenCalledWith(tealium);
+    expect(extension.create).toHaveBeenCalledWith(tealium, anyHost);
   });
 
   it("adds the API on the instance itself, so other references get it at runtime", () => {
@@ -315,7 +316,7 @@ describe("Tealium.extend", () => {
     expect("perInstance" in recreated).toBe(false);
     recreated.extend(extension);
     expect(extension.create).toHaveBeenCalledTimes(2);
-    expect(extension.create).toHaveBeenLastCalledWith(recreated);
+    expect(extension.create).toHaveBeenLastCalledWith(recreated, anyHost);
   });
 });
 
@@ -331,5 +332,7 @@ describe("ExtendedBy", () => {
       tealium.extend(greeter);
 
     expect(extended.greeter.greet()).toBe("hi");
+    // @ts-expect-error The API keeps its type, so an unknown member fails to typecheck.
+    expect(extended.greeter.missing).toBeUndefined();
   });
 });

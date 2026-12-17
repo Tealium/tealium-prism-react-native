@@ -1,4 +1,5 @@
 import type { Tealium } from "../Tealium";
+import type { ModuleProxy } from "./ModuleProxy";
 
 /**
  * A JS API that a package adds to {@link Tealium} instances, such as the
@@ -18,8 +19,65 @@ export interface TealiumExtension<Name extends string, Api> {
   /**
    * Builds the API for one instance. {@link Tealium.extend} calls it once per
    * instance, the first time that instance is extended with this extension.
+   *
+   * @param tealium - The instance being extended.
+   * @param host - Gives `create` native access for `tealium`. See
+   *   {@link TealiumExtensionHost.createModuleProxy}.
+   * @returns The API that {@link Tealium.extend} adds to the instance.
    */
-  create(tealium: Tealium): Api;
+  create(tealium: Tealium, host: TealiumExtensionHost): Api;
+}
+
+/**
+ * Lets {@link TealiumExtension.create} call native code for the `Tealium`
+ * instance it receives. {@link Tealium.extend} provides it.
+ *
+ * @remarks
+ * It is passed in and not meant to be implemented, so members can be added
+ * to it without breaking code that uses it.
+ */
+export interface TealiumExtensionHost {
+  /**
+   * Creates the {@link ModuleProxy} through which a JS API calls its native
+   * TurboModule.
+   *
+   * @remarks
+   * The proxy's checks run on each {@link ModuleProxy.withNative} call, not
+   * when it is created, so create one in `create` and keep it.
+   *
+   * @typeParam N - Type of the TurboModule, inferred from `native` without
+   *   `null` or `undefined`.
+   * @param native - The TurboModule, as returned by `TurboModuleRegistry.get`:
+   *   `null` when the native module is not registered.
+   * @param nativeModuleName - Name the TurboModule is registered under, the
+   *   one passed to `TurboModuleRegistry.get`.
+   * @returns A proxy for the instance being extended.
+   *
+   * @example
+   * ```ts
+   * import type { TealiumExtension } from "@tealium/prism-react-native/extend";
+   * import NativeMyModule from "./NativeMyModule";
+   *
+   * interface MyModule {
+   *   fetch(id: string): Promise<string>;
+   * }
+   *
+   * export const myModule: TealiumExtension<"myModule", MyModule> = {
+   *   name: "myModule",
+   *   create: (_tealium, { createModuleProxy }) => {
+   *     const proxy = createModuleProxy(NativeMyModule, "MyModule");
+   *     return {
+   *       fetch: (id) =>
+   *         proxy.withNative((native) => native.fetch(proxy.instanceId, id)),
+   *     };
+   *   },
+   * };
+   * ```
+   */
+  readonly createModuleProxy: <N>(
+    native: N | null | undefined,
+    nativeModuleName: string
+  ) => ModuleProxy<N>;
 }
 
 /**

@@ -88,7 +88,7 @@ final class SinglePromiseTests: XCTestCase {
 
         waitForExpectations(timeout: timeout)
         XCTAssertEqual(recording.resolved.count, 1)
-        XCTAssertTrue((recording.resolved.first ?? nil) is NSNull)
+        XCTAssertTrue(recording.resolved.first is NSNull, "resolved: \(recording.resolved)")
         XCTAssertTrue(recording.rejected.isEmpty)
     }
 
@@ -115,7 +115,7 @@ final class SinglePromiseTests: XCTestCase {
 
         waitForExpectations(timeout: timeout)
         XCTAssertEqual(recording.resolved.count, 1)
-        XCTAssertTrue((recording.resolved.first ?? nil) is NSNull)
+        XCTAssertTrue(recording.resolved.first is NSNull, "resolved: \(recording.resolved)")
         XCTAssertTrue(recording.rejected.isEmpty)
     }
 

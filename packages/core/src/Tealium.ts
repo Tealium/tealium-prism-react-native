@@ -11,16 +11,19 @@ import { tealiumError } from "./errors";
 import { Trace } from "./modules/Trace";
 import { VisitorIdManager } from "./modules/VisitorIdManager";
 import { DataLayer } from "./modules/DataLayer";
-import {
-  CORE_NATIVE_MODULE_NAME,
-  type ModuleProxy,
-  type NativeModule,
-} from "./modules/ModuleProxy";
+import type { ModuleProxy } from "./modules/ModuleProxy";
 import type {
   CheckedExtensions,
   ExtendedBy,
   TealiumExtension,
+  TealiumExtensionHost,
 } from "./modules/TealiumExtension";
+
+/** The registered native TurboModule of this package, in its non-null form. */
+export type NativeModule = NonNullable<typeof NativeTealiumPrismReactNative>;
+
+/** Name this package's TurboModule is registered under on both platforms. */
+export const CORE_NATIVE_MODULE_NAME = "TealiumPrismReactNative";
 
 const instances = new Map<string, Tealium>();
 
@@ -53,6 +56,8 @@ export class Tealium {
   /** DataLayer facade, mirroring the native Prism `DataLayer` module. */
   readonly dataLayer: DataLayer;
   private _isShutdown = false;
+  /** Proxy over this package's TurboModule, shared by every sub-module. */
+  private readonly _proxy: ModuleProxy<NativeModule>;
   /** Extensions attached by {@link extend}, keyed by property name. */
   private readonly _extensions = new Map<
     string,
@@ -61,19 +66,23 @@ export class Tealium {
 
   private constructor(instanceId: string) {
     this.instanceId = instanceId;
-    this.trace = new Trace(this.createModuleProxy());
-    this.visitorId = new VisitorIdManager(this.createModuleProxy());
-    this.dataLayer = new DataLayer(this.createModuleProxy());
+    // After `instanceId`: the builder reads it when it builds the proxy.
+    this._proxy = Tealium.createModuleProxy(
+      this,
+      NativeTealiumPrismReactNative,
+      CORE_NATIVE_MODULE_NAME
+    );
+    this.trace = new Trace(this._proxy);
+    this.visitorId = new VisitorIdManager(this._proxy);
+    this.dataLayer = new DataLayer(this._proxy);
   }
 
   /**
    * Builds a shutdown-aware {@link ModuleProxy} over a TurboModule for one
    * instance. Static so it can read the private shutdown flag of any instance.
-   * Use the exported {@link createModuleProxy} instead.
-   *
-   * @internal
+   * Backs both the core proxy and {@link TealiumExtensionHost.createModuleProxy}.
    */
-  static _createModuleProxy<N>(
+  private static createModuleProxy<N>(
     tealium: Tealium,
     native: N | null | undefined,
     nativeModuleName: string
@@ -100,29 +109,6 @@ export class Tealium {
         }
       },
     };
-  }
-
-  /**
-   * Builds the {@link ModuleProxy} handed to each sub-module. See
-   * {@link createModuleProxy} for how it stays shutdown-aware.
-   */
-  private createModuleProxy(): ModuleProxy {
-    return Tealium._createModuleProxy(
-      this,
-      NativeTealiumPrismReactNative,
-      CORE_NATIVE_MODULE_NAME
-    );
-  }
-
-  /**
-   * Runs an action against the native module, so each method only handles the
-   * happy path. Shares the shutdown and registration checks of
-   * {@link createModuleProxy}.
-   */
-  private withNative<T>(
-    action: (native: NativeModule) => Promise<T>
-  ): Promise<T> {
-    return this.createModuleProxy().withNative(action);
   }
 
   /**
@@ -247,7 +233,7 @@ export class Tealium {
     data?: JsonValueObject
   ): Promise<TrackResult> {
     // serialize runs inside withNative so a serialization throw becomes a rejection.
-    return this.withNative((native) => {
+    return this._proxy.withNative((native) => {
       const dataJson = data !== undefined ? serialize(data) : null;
       return native
         .track(this.instanceId, name, type, dataJson)
@@ -277,9 +263,9 @@ export class Tealium {
    * ```
    */
   flushEventQueue(): Promise<void> {
-    return this.withNative((native) =>
-      native.flushEventQueue(this.instanceId)
-    ).then(() => undefined);
+    return this._proxy
+      .withNative((native) => native.flushEventQueue(this.instanceId))
+      .then(() => undefined);
   }
 
   /**
@@ -328,6 +314,12 @@ export class Tealium {
   extend<const E extends readonly TealiumExtension<string, unknown>[]>(
     ...extensions: E & CheckedExtensions<E>
   ): this & ExtendedBy<E> {
+    const host: TealiumExtensionHost = {
+      createModuleProxy: <N>(
+        native: N | null | undefined,
+        nativeModuleName: string
+      ) => Tealium.createModuleProxy(this, native, nativeModuleName),
+    };
     for (const extension of extensions) {
       const attached = this._extensions.get(extension.name);
       if (attached) {
@@ -346,7 +338,7 @@ export class Tealium {
         );
       }
       Object.defineProperty(this, extension.name, {
-        value: extension.create(this),
+        value: extension.create(this, host),
         enumerable: true,
         writable: false,
         configurable: false,
@@ -391,33 +383,4 @@ export class Tealium {
       () => undefined
     );
   }
-}
-
-/**
- * Builds a shutdown-aware {@link ModuleProxy} over a TurboModule for one
- * {@link Tealium} instance. Optional packages reach it through the
- * `@tealium/prism-react-native/extend` entry point for their own
- * TurboModules. {@link Tealium} builds the proxies of its own sub-modules the
- * same way.
- *
- * `withNative` checks both conditions at call time, not when the proxy is
- * built: it rejects with `INSTANCE_SHUT_DOWN` once `tealium` was shut down,
- * and with `NATIVE_MODULE_NOT_REGISTERED` (naming `nativeModuleName`) when
- * `native` is missing. A synchronous throw from `action` also becomes a
- * rejection. The shutdown check matters for optional packages: the instance
- * id is the stable `"{account}-{profile}"` key, so without it a call through
- * a shut-down instance would reach a newer native instance created for the
- * same key.
- *
- * @param tealium - Instance whose id and shutdown state the proxy uses.
- * @param native - The TurboModule, or `null` if it is not registered.
- * @param nativeModuleName - Name used in the `NATIVE_MODULE_NOT_REGISTERED`
- *   message.
- */
-export function createModuleProxy<N>(
-  tealium: Tealium,
-  native: N | null | undefined,
-  nativeModuleName: string
-): ModuleProxy<N> {
-  return Tealium._createModuleProxy(tealium, native, nativeModuleName);
 }
