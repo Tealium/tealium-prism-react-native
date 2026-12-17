@@ -1,4 +1,5 @@
 import type { ModuleProxy } from "./ModuleProxy";
+import type { NativeModule } from "../Tealium";
 import type { Expiry, JsonValue, JsonValueObject } from "../types";
 import { encodeExpiry, parseJsonValue, serialize } from "../serialization";
 
@@ -8,7 +9,7 @@ import { encodeExpiry, parseJsonValue, serialize } from "../serialization";
  */
 export class DataLayer {
   /** @internal Constructed by {@link Tealium}; not part of the public API. */
-  constructor(private readonly proxy: ModuleProxy) {}
+  constructor(private readonly proxy: ModuleProxy<NativeModule>) {}
 
   /**
    * Stores every key/value pair in `data`, replacing any existing value for
@@ -54,8 +55,8 @@ export class DataLayer {
   get(key: string): Promise<JsonValue | undefined> {
     return this.proxy.withNative((native) =>
       native.dataLayerGet(this.proxy.instanceId, key).then((json) =>
-        // Absent key: the native bridge resolves null on both platforms
-        // (Android `promise.resolve(null)`, iOS `NSNull`). The loose check also
+        // Absent key: this repo's native bridge resolves `null` on both
+        // platforms (`NSNull` on iOS, `null` on Android). The loose check also
         // tolerates undefined in case a bridge ever resolves nil.
         json == null ? undefined : parseJsonValue(json, "Tealium.dataLayer.get")
       )

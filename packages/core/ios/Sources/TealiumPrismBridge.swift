@@ -15,16 +15,15 @@ public final class TealiumPrismBridge: NSObject {
     /// method body runs.
     @objc public static func echoJsonValue(
         _ jsonString: String,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
+        let promise = ReactPromise(resolve: resolve, reject: reject)
         do {
             let dataItem = try DataItem(jsonString: jsonString)
-            completion(try dataItem.serialize(), nil)
+            promise.resolve(try dataItem.serialize())
         } catch {
-            completion(nil, PromiseRejection(
-                code: .prismNativeError,
-                error: error
-            ))
+            promise.reject(.prismNativeError, error: error)
         }
     }
 
@@ -63,70 +62,79 @@ public final class TealiumPrismBridge: NSObject {
         name: String,
         type: String,
         dataJson: String?,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
             let dispatchType: DispatchType = (type == "view") ? .view : .event
 
+            let data: DataObject
             do {
-                let data = try dataJson.map { try DataObject(jsonString: $0) } ?? [:]
-                instance.track(name, type: dispatchType, data: data)
-                    .subscribe(completion, converter: trackResultAsDataItem)
+                data = try dataJson.map { try DataObject(jsonString: $0) } ?? [:]
             } catch {
-                completion(nil, PromiseRejection(
-                    code: .dataParseError,
-                    error: error
-                ))
+                promise.reject(.dataParseError, message: "Failed to parse data JSON")
                 return
             }
+
+            instance.track(name, type: dispatchType, data: data)
+                .subscribe(promise, converter: trackResultAsDataItem)
         }
     }
 
     /// Asks the SDK to send queued events now, bypassing flushable barriers. flushEventQueue emits
-    /// `Void` once the request is accepted, not once events are sent; the promise completes with no
+    /// `Void` once the request is accepted, not once events are sent; the promise resolves with no
     /// value.
     @objc public static func flushEventQueue(
         instanceId: String,
-        completion: @escaping (PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.flushEventQueue().subscribeVoid(completion)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.flushEventQueue().subscribeVoid(promise)
         }
     }
 
     /// Joins the trace `id` on the instance, adding the id to every subsequent dispatch until
     /// `leaveTrace` is called or the session expires. Trace.join emits `Void`; the promise
-    /// completes with no value.
+    /// resolves with no value.
     @objc public static func joinTrace(
         instanceId: String,
         id: String,
-        completion: @escaping (PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.trace.join(id: id).subscribeVoid(completion)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.trace.join(id: id).subscribeVoid(promise)
         }
     }
 
     /// Leaves the current trace on the instance. A no-op natively if no trace is joined. Trace.leave
-    /// emits `Void`; the promise completes with no value.
+    /// emits `Void`; the promise resolves with no value.
     @objc public static func leaveTrace(
         instanceId: String,
-        completion: @escaping (PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.trace.leave().subscribeVoid(completion)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.trace.leave().subscribeVoid(promise)
         }
     }
 
-    /// Forces the end of the current visit, dispatching a kill-session event. Completes with the
+    /// Forces the end of the current visit, dispatching a kill-session event. Resolves with the
     /// JSON `TrackResult` of that dispatch (via `trackResultAsDataItem`) and fails natively when
     /// no trace is joined.
     @objc public static func forceEndOfVisit(
         instanceId: String,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.trace.forceEndOfVisit().subscribe(completion, converter: trackResultAsDataItem)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.trace.forceEndOfVisit().subscribe(promise, converter: trackResultAsDataItem)
         }
     }
 
@@ -136,23 +144,27 @@ public final class TealiumPrismBridge: NSObject {
     /// JSON-encoded string, like every other promise-returning method.
     @objc public static func getVisitorId(
         instanceId: String,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.visitorId.current().subscribe(completion, converter: visitorIdAsDataItem)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.visitorId.current().subscribe(promise, converter: visitorIdAsDataItem)
         }
     }
 
     /// Generates a new anonymous visitor ID and resolves with it. Delegates to the Prism SDK's
     /// [`VisitorIdManager.regenerate()`](doc:VisitorIdManager/regenerate()); same `VisitorId`-module
     /// gating and JSON-encoded result as
-    /// [`TealiumPrismBridge.getVisitorId(instanceId:completion:)`](doc:TealiumPrismBridge/getVisitorId(instanceId:completion:)).
+    /// [`TealiumPrismBridge.getVisitorId(instanceId:resolve:reject:)`](doc:TealiumPrismBridge/getVisitorId(instanceId:resolve:reject:)).
     @objc public static func regenerateVisitorId(
         instanceId: String,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.visitorId.regenerate().subscribe(completion, converter: visitorIdAsDataItem)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.visitorId.regenerate().subscribe(promise, converter: visitorIdAsDataItem)
         }
     }
 
@@ -160,13 +172,15 @@ public final class TealiumPrismBridge: NSObject {
     /// resolves with it. Delegates to the Prism SDK's
     /// [`VisitorIdManager.eraseLocalHistory()`](doc:VisitorIdManager/eraseLocalHistory()); same
     /// `VisitorId`-module gating and JSON-encoded result as
-    /// [`TealiumPrismBridge.getVisitorId(instanceId:completion:)`](doc:TealiumPrismBridge/getVisitorId(instanceId:completion:)).
+    /// [`TealiumPrismBridge.getVisitorId(instanceId:resolve:reject:)`](doc:TealiumPrismBridge/getVisitorId(instanceId:resolve:reject:)).
     @objc public static func eraseVisitorIdLocalHistory(
         instanceId: String,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.visitorId.eraseLocalHistory().subscribe(completion, converter: visitorIdAsDataItem)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.visitorId.eraseLocalHistory().subscribe(promise, converter: visitorIdAsDataItem)
         }
     }
 
@@ -195,22 +209,21 @@ public final class TealiumPrismBridge: NSObject {
     /// [`DataLayerConversions.expiry(fromEncoded:)`](doc:DataLayerConversions/expiry(fromEncoded:)));
     /// `nil` selects the SDK's no-expiry overload, which stores forever. The Prism SDK's
     /// [`DataLayer.putAll(dataObject:)`](doc:DataLayer/putAll(dataObject:)) emits `Void`; the promise
-    /// completes with no value.
+    /// resolves with no value.
     @objc public static func dataLayerPutAll(
         instanceId: String,
         dataJson: String,
         expiryEncoded: NSNumber?,
-        completion: @escaping (PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
             let data: DataObject
             do {
                 data = try DataObject(jsonString: dataJson)
             } catch {
-                completion(PromiseRejection(
-                    code: .dataParseError,
-                    error: error
-                ))
+                promise.reject(.dataParseError, message: "Failed to parse data JSON")
                 return
             }
 
@@ -220,14 +233,14 @@ public final class TealiumPrismBridge: NSObject {
             } else {
                 pendingPut = instance.dataLayer.putAll(dataObject: data)
             }
-            pendingPut.subscribeVoid(completion)
+            pendingPut.subscribeVoid(promise)
         }
     }
 
     /// Stores the single JSON value `valueJson` under `key`.
     ///
     /// `expiryEncoded` uses the same encoding as
-    /// [`TealiumPrismBridge.dataLayerPutAll(instanceId:dataJson:expiryEncoded:completion:)`](doc:TealiumPrismBridge/dataLayerPutAll(instanceId:dataJson:expiryEncoded:completion:)).
+    /// [`TealiumPrismBridge.dataLayerPutAll(instanceId:dataJson:expiryEncoded:resolve:reject:)`](doc:TealiumPrismBridge/dataLayerPutAll(instanceId:dataJson:expiryEncoded:resolve:reject:)).
     /// The parsed `DataItem` is handed to the SDK's `put(key:converting:)` overloads, since
     /// `DataItem` is `DataInputConvertible`.
     @objc public static func dataLayerPutValue(
@@ -235,17 +248,16 @@ public final class TealiumPrismBridge: NSObject {
         key: String,
         valueJson: String,
         expiryEncoded: NSNumber?,
-        completion: @escaping (PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
             let value: DataItem
             do {
                 value = try DataItem(jsonString: valueJson)
             } catch {
-                completion(PromiseRejection(
-                    code: .dataParseError,
-                    error: error
-                ))
+                promise.reject(.dataParseError, message: "Failed to parse value JSON", error: error)
                 return
             }
 
@@ -255,31 +267,35 @@ public final class TealiumPrismBridge: NSObject {
             } else {
                 pendingPut = instance.dataLayer.put(key: key, converting: value)
             }
-            pendingPut.subscribeVoid(completion)
+            pendingPut.subscribeVoid(promise)
         }
     }
 
     /// Reads the value stored under `key`.
     ///
-    /// The SDK returns `nil` only for an absent key, so the nullable converter completes with a
-    /// `nil` result — a JS `null` — while a stored JSON `null` completes with the string `"null"`.
+    /// The SDK returns `nil` only for an absent key, so the promise resolves with no value — a JS
+    /// `null` — while a stored JSON `null` resolves with the string `"null"`.
     @objc public static func dataLayerGet(
         instanceId: String,
         key: String,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.dataLayer.getDataItem(key: key).subscribe(completion) { $0 }
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.dataLayer.getDataItem(key: key).subscribeNullable(promise) { $0 }
         }
     }
 
-    /// Reads every stored key/value pair, completing with the whole `DataObject` as one JSON object.
+    /// Reads every stored key/value pair, resolving with the whole `DataObject` as one JSON object.
     @objc public static func dataLayerGetAll(
         instanceId: String,
-        completion: @escaping (String?, PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.dataLayer.getAll().subscribe(completion) { DataItem(converting: $0) }
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.dataLayer.getAll().subscribe(promise)
         }
     }
 
@@ -289,39 +305,41 @@ public final class TealiumPrismBridge: NSObject {
     /// `NSArray`; JS callers that bypass the TS types could pass non-string elements, so the
     /// cast to `[String]` is validated here rather than force-cast.
     ///
-    /// `remove` emits `Void`; the promise completes with no value.
+    /// `remove` emits `Void`; the promise resolves with no value.
     @objc public static func dataLayerRemove(
         instanceId: String,
         keys: [Any],
-        completion: @escaping (PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
             guard let keys = keys as? [String] else {
-                completion(PromiseRejection(
-                    code: .dataParseError,
-                    message: "Expected keys to be an array of strings"
-                ))
+                promise.reject(.dataParseError, message: "Expected keys to be an array of strings")
                 return
             }
-            instance.dataLayer.remove(keys: keys).subscribeVoid(completion)
+            instance.dataLayer.remove(keys: keys).subscribeVoid(promise)
         }
     }
 
-    /// Clears the whole data layer. `clear` emits `Void`; the promise completes with no value.
+    /// Clears the whole data layer. `clear` emits `Void`; the promise resolves with no value.
     @objc public static func dataLayerClear(
         instanceId: String,
-        completion: @escaping (PromiseRejection?) -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
-        TealiumInstanceManager.shared.withInstance(instanceId, completion: completion) { instance in
-            instance.dataLayer.clear().subscribeVoid(completion)
+        let promise = ReactPromise(resolve: resolve, reject: reject)
+        TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
+            instance.dataLayer.clear().subscribeVoid(promise)
         }
     }
 
     @objc public static func shutdown(
         instanceId: String,
-        completion: @escaping () -> Void
+        resolve: @escaping (Any?) -> Void,
+        reject: @escaping (String?, String?, Error?) -> Void
     ) {
         TealiumInstanceManager.shared.shutdown(instanceId)
-        completion()
+        ReactPromise(resolve: resolve, reject: reject).resolve(nil)
     }
 }

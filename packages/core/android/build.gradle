@@ -76,7 +76,9 @@ android {
 
 dependencies {
   implementation "com.facebook.react:react-android"
-  implementation "com.tealium.prism:prism-core:0.8.0"
+  // `api`, not `implementation`: the public bridge helpers (withInstance, subscribe) expose Prism
+  // types, so modules built on them need prism-core on their compile classpath too.
+  api "com.tealium.prism:prism-core:0.8.0"
 
   testImplementation "junit:junit:4.13.2"
   testImplementation "org.robolectric:robolectric:4.13"
