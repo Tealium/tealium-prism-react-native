@@ -1,6 +1,5 @@
 import type { Tealium } from "@tealium/prism-react-native";
 import {
-  createModuleProxy,
   parseJsonValue,
   type ModuleProxy,
   type TealiumExtension,
@@ -108,13 +107,9 @@ export class ContextApi {
  */
 export const contextApi: TealiumExtension<"contextApi", ContextApi> = {
   name: "contextApi",
-  create: (tealium: Tealium): ContextApi =>
+  create: (_tealium: Tealium, { createModuleProxy }): ContextApi =>
     new ContextApi(
-      createModuleProxy(
-        tealium,
-        NativeTealiumPrismContextApi,
-        NATIVE_MODULE_NAME
-      )
+      createModuleProxy(NativeTealiumPrismContextApi, NATIVE_MODULE_NAME)
     ),
 };
 
