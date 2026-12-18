@@ -30,6 +30,8 @@ const NATIVE_MODULE_NAME = "TealiumPrismContextApi";
  *   not enabled, it shut down mid-request, the engine ID is empty, the
  *   settings are invalid, or the request failed. The message comes from the
  *   native SDK.
+ * - `DATA_PARSE_ERROR` if the bridge returns a response that is not valid
+ *   JSON.
  *
  * @example
  * ```ts
