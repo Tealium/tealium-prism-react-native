@@ -19,8 +19,14 @@ apply plugin: "com.android.library"
 apply plugin: "kotlin-android"
 apply plugin: "com.facebook.react"
 
+// Core adds this repository to every project, but when Gradle configures projects on demand
+// it may not have done so before this project resolves, so declare it here too. The content
+// filter limits it to Prism artifacts, as in core.
 repositories {
-  maven { url "https://maven.tealiumiq.com/android/releases/" }
+  maven {
+    url "https://maven.tealiumiq.com/android/releases/"
+    content { includeGroup "com.tealium.prism" }
+  }
 }
 
 android {
@@ -54,7 +60,14 @@ dependencies {
   // The core bridge's public helpers (withInstance, subscribe, ErrorCode). The project name is
   // the one React Native autolinking gives @tealium/prism-react-native. Core exposes prism-core
   // as an `api` dependency, so the Prism core types come with it.
-  implementation project(":tealium_prism-react-native")
+  def corePath = ":tealium_prism-react-native"
+  if (rootProject.findProject(corePath) == null) {
+    throw new GradleException(
+      "Gradle project '${corePath}' not found. @tealium/prism-react-native-contextapi needs " +
+      "@tealium/prism-react-native: add it to your app's own package.json dependencies, " +
+      "install it, then rebuild.")
+  }
+  implementation project(corePath)
   // Prism's Context API module (prism-context-api) auto-registers its factory via its
   // AndroidManifest ComponentDiscoveryService entry, merged in by adding this dependency.
   implementation "com.tealium.prism:prism-context-api:0.8.0"
