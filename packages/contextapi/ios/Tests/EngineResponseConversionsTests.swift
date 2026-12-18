@@ -6,7 +6,7 @@ import TealiumPrism
 /// the bridge sends to JS with the expected JSON, both parsed, so key order doesn't matter. The
 /// fixtures match the Android bridge's `EngineResponseConversionsTest`, so both platforms are
 /// checked against the same JSON.
-final class EngineResponseConversionTests: XCTestCase {
+final class EngineResponseConversionsTests: XCTestCase {
 
     func test_engineResponseAsDataItem_with_every_field_includes_every_field() throws {
         let response = EngineResponse(
