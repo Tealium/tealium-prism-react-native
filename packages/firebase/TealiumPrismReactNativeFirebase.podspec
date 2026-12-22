@@ -18,5 +18,7 @@ Pod::Spec.new do |s|
   # FirebaseAutomaticLoader.setup) registers the Firebase dispatcher factory as a
   # default module at launch — no app code required. The module only starts when
   # Tealium settings contain a `FirebaseDispatcher` entry.
-  s.dependency "TealiumPrismFirebase", "~> 0.2"
+  # 0.2.x is the last release line on CocoaPods: 0.3.0 requires Firebase 13, which ships
+  # through Swift Package Manager only.
+  s.dependency "TealiumPrismFirebase", "~> 0.2.0"
 end

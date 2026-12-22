@@ -11,8 +11,10 @@ This package ships no JavaScript. Installing it links the native Prism Firebase 
 
 | Platform | Native dispatcher | Firebase SDK |
 | --- | --- | --- |
-| iOS | `TealiumPrismFirebase` ~> 0.2 (CocoaPods) | Firebase/Analytics 12.x |
-| Android | `com.tealium.prism:firebase:0.2.0` | Firebase BoM 34.6.0, pulled in transitively |
+| iOS | `TealiumPrismFirebase` ~> 0.2.0 (CocoaPods) | Firebase/Analytics 12.x |
+| Android | `com.tealium.prism:firebase:0.3.0` | `firebase-analytics` 21.4.0 to 24.x, 23.2.0 by default |
+
+The iOS dispatcher stays on 0.2.x because later versions require Firebase 13, which is available only through Swift Package Manager, and React Native installs native iOS dependencies with CocoaPods.
 
 ## Installation
 
@@ -28,8 +30,21 @@ yarn add @tealium/prism-react-native @tealium/prism-react-native-firebase
    pod 'GoogleUtilities', :modular_headers => true
    ```
 
-2. Run `pod install` in your app's `ios` directory. It pulls the `TealiumPrismFirebase` pod.
-3. Add `GoogleService-Info.plist` from the Firebase console to your app target.
+2. With Xcode 27, raise the deployment target of the pods' resource bundles at the end of the `post_install` block in your `Podfile`. Xcode 27 rejects targets below iOS 15, and React Native 0.85 doesn't raise them for resource bundles.
+
+   ```ruby
+   installer.target_installation_results.pod_target_installation_results.each_value do |result|
+     result.resource_bundle_targets.each do |bundle|
+       bundle.build_configurations.each do |c|
+         current = c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f
+         c.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = [current, min_ios_version_supported.to_f].max.to_s
+       end
+     end
+   end
+   ```
+
+3. Run `pod install` in your app's `ios` directory. It pulls the `TealiumPrismFirebase` pod.
+4. Add `GoogleService-Info.plist` from the Firebase console to your app target.
 
 > [!WARNING]
 > On iOS, enabling `FirebaseDispatcher` without `GoogleService-Info.plist` crashes the app: Firebase raises an exception when the dispatcher configures it.
@@ -38,23 +53,31 @@ yarn add @tealium/prism-react-native @tealium/prism-react-native-firebase
 
 Autolinking adds the `com.tealium.prism:firebase` dependency, whose factory self-registers via manifest merge.
 
-1. Add the Google Services Gradle plugin to `android/build.gradle`:
+1. In `android/build.gradle`, set Kotlin 2.2 or later and add the Google Services Gradle plugin:
 
    ```groovy
    buildscript {
+       ext {
+           kotlinVersion = "2.2.21"
+       }
        dependencies {
+           classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlinVersion")
            classpath("com.google.gms:google-services:4.4.4")
        }
    }
    ```
 
-2. Apply it in `android/app/build.gradle`:
+   Keep the version on the `kotlin-gradle-plugin` line. Without it, React Native 0.85 uses Kotlin 2.1.20 whatever `kotlinVersion` says, and the build fails with `Module was compiled with an incompatible version of Kotlin`.
+
+2. Apply the Google Services plugin in `android/app/build.gradle`:
 
    ```groovy
    apply plugin: "com.google.gms.google-services"
    ```
 
 3. Add `google-services.json` from the Firebase console to `android/app/`. Without it, Firebase Analytics stays disabled (logs `Missing google_app_id`).
+
+To choose the Firebase version yourself, for example to match other Firebase libraries in your app, add the Firebase BoM or `firebase-analytics` to your app's dependencies. The build fails with `firebase-analytics` 25.0.0 or later.
 
 ### Firebase credentials
 
@@ -155,7 +178,7 @@ The `configuration` object accepts the following options. An omitted option keep
 | `setanalyticscollectionenabled` | Enables or disables Analytics collection | ✅ | ✅ |
 | `initiateconversionmeasurement` | Starts on-device conversion measurement with an email address or phone number | ✅ | ❌ Not available. The dispatcher logs a "Command not found" warning and sends nothing to Firebase. |
 
-For each command's payload keys, item formats, and error behavior, see the native dispatcher docs for [iOS](https://github.com/Tealium/tealium-prism-ios-firebase-dispatcher/tree/0.2.0#commands) and [Android](https://github.com/Tealium/tealium-prism-android-firebase-dispatcher/tree/0.2.0#commands).
+For each command's payload keys, item formats, and error behavior, see the native dispatcher docs for [iOS](https://github.com/Tealium/tealium-prism-ios-firebase-dispatcher/tree/0.2.0#commands) and [Android](https://github.com/Tealium/tealium-prism-android-firebase-dispatcher/tree/0.3.0#commands).
 
 ## Data collection and consent
 

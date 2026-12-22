@@ -8,8 +8,8 @@ First release of the Tealium Prism Firebase dispatcher for React Native. The pac
 
 | Platform | Native dispatcher | Firebase SDK |
 | --- | --- | --- |
-| iOS | `TealiumPrismFirebase` ~> 0.2 | Firebase/Analytics 12.x |
-| Android | `com.tealium.prism:firebase:0.2.0` | Firebase BoM 34.6.0 |
+| iOS | `TealiumPrismFirebase` ~> 0.2.0 | Firebase/Analytics 12.x |
+| Android | `com.tealium.prism:firebase:0.3.0` | `firebase-analytics` 21.4.0 to 24.x, 23.2.0 by default |
 
 ### Added
 
@@ -19,7 +19,8 @@ First release of the Tealium Prism Firebase dispatcher for React Native. The pac
 
 ### Requirements
 
-- `@tealium/prism-react-native` 0.1.0 or later.
+- `@tealium/prism-react-native` 0.2.0 or later.
 - React Native 0.85 or later.
+- Kotlin 2.2 or later in the Android app. React Native 0.85 uses 2.1.20 by default. See the README for the Gradle change.
 - `GoogleService-Info.plist` (iOS) and `google-services.json` with the Google Services Gradle plugin (Android), provided by the app. On iOS, enabling the dispatcher without `GoogleService-Info.plist` crashes the app.
 - Enable the dispatcher in only one Tealium instance, because Firebase Analytics has a single shared instance.
