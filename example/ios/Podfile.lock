@@ -1859,21 +1859,21 @@ PODS:
   - SQLite.swift (0.15.5):
     - SQLite.swift/standard (= 0.15.5)
   - SQLite.swift/standard (0.15.5)
-  - tealium-prism/Core (0.7.0):
-    - SQLite.swift (~> 0.15.0)
-  - tealium-prism/Extensions (0.7.0):
-    - SQLite.swift (~> 0.15.0)
+  - tealium-prism/Core (0.8.0):
+    - SQLite.swift (~> 0.15.4)
+  - tealium-prism/Extensions (0.8.0):
+    - SQLite.swift (~> 0.15.4)
     - tealium-prism/Core
-  - tealium-prism/JavaScriptTransformer (0.7.0):
-    - SQLite.swift (~> 0.15.0)
+  - tealium-prism/JavaScriptTransformer (0.8.0):
+    - SQLite.swift (~> 0.15.4)
     - tealium-prism/Core
-  - tealium-prism/Lifecycle (0.7.0):
-    - SQLite.swift (~> 0.15.0)
+  - tealium-prism/Lifecycle (0.8.0):
+    - SQLite.swift (~> 0.15.4)
     - tealium-prism/Core
   - TealiumPrismFirebase (0.2.0):
     - Firebase/Analytics (~> 12.0)
     - tealium-prism/Core (~> 0.7)
-  - TealiumPrismReactNative (0.1.0):
+  - TealiumPrismReactNative (0.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1894,9 +1894,9 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - tealium-prism/Core (~> 0.7)
+    - tealium-prism/Core (~> 0.8)
     - Yoga
-  - TealiumPrismReactNative/Tests (0.1.0):
+  - TealiumPrismReactNative/Tests (0.2.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -1917,16 +1917,16 @@ PODS:
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - tealium-prism/Core (~> 0.7)
+    - tealium-prism/Core (~> 0.8)
     - Yoga
-  - TealiumPrismReactNativeExtensions (0.1.0):
-    - tealium-prism/Extensions (~> 0.7)
-  - TealiumPrismReactNativeFirebase (0.1.0):
-    - TealiumPrismFirebase (~> 0.2)
-  - TealiumPrismReactNativeJavaScriptTransformer (0.1.0):
-    - tealium-prism/JavaScriptTransformer (~> 0.7)
-  - TealiumPrismReactNativeLifecycle (0.1.0):
-    - tealium-prism/Lifecycle (~> 0.7)
+  - TealiumPrismReactNativeExtensions (0.2.0):
+    - tealium-prism/Extensions (~> 0.8)
+  - TealiumPrismReactNativeFirebase (0.2.0):
+    - TealiumPrismFirebase (~> 0.2.0)
+  - TealiumPrismReactNativeJavaScriptTransformer (0.2.0):
+    - tealium-prism/JavaScriptTransformer (~> 0.8)
+  - TealiumPrismReactNativeLifecycle (0.2.0):
+    - tealium-prism/Lifecycle (~> 0.8)
   - Yoga (0.0.0)
 
 DEPENDENCIES:
@@ -2271,13 +2271,13 @@ SPEC CHECKSUMS:
   ReactCommon: fe2a3af8975e63efa60f95fca8c34dc85deee360
   ReactNativeDependencies: 23a89b6c9fee19de39174d37832a8e016a3399c8
   SQLite.swift: c38c92f61436f1a4053029550edb1ef7caa2a2cd
-  tealium-prism: a8398a92bbee99f7109a0f54637464cdb90b6a73
+  tealium-prism: 0a539c446df9e9684211ddee5205ecb9dbb47721
   TealiumPrismFirebase: 5e3cd317deaf7615f766fca3e008b97862181813
-  TealiumPrismReactNative: fbbf20f6807e82a3fd430fd1cc356a32c34c9f89
-  TealiumPrismReactNativeExtensions: 440aafe7fb49a3d29cfa367ba6022da9acef94f5
-  TealiumPrismReactNativeFirebase: 5dfa824a16c6c9985c161dc6cf1bdffef880594c
-  TealiumPrismReactNativeJavaScriptTransformer: 228ec8118f1b2a3b5be6f590b7c7bc66e7dc2983
-  TealiumPrismReactNativeLifecycle: 404a61ca9fb74bb299f5a4d98e3c93f101cc3a55
+  TealiumPrismReactNative: 6a0b2de9f7ad009be75f6e403b56afb7eacb1eae
+  TealiumPrismReactNativeExtensions: 4e7bf7ef04056b99d086961a3b143cae71c8aaa5
+  TealiumPrismReactNativeFirebase: bb1714ff8bc17472e89a4cee4dcee4565874a629
+  TealiumPrismReactNativeJavaScriptTransformer: 363365bef700f199ada433f3a76a7cb941c7893b
+  TealiumPrismReactNativeLifecycle: 7594aba9580e75fa33c082b83bc531850b397265
   Yoga: e83c3121d079541e69f3c5c623faaaf933fb5812
 
 PODFILE CHECKSUM: 4710a2ae1570ff114efcbc6ec118cfef97263cd3
