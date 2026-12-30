@@ -32,13 +32,8 @@
                reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge echoJsonValue:input
-                           completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                              resolve:resolve
+                               reject:reject];
 }
 
 - (NSString *)create:(NSString *)account
@@ -67,13 +62,8 @@
                                        name:name
                                        type:type
                                    dataJson:dataJson
-                                 completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                                    resolve:resolve
+                                     reject:reject];
 }
 
 - (void)flushEventQueue:(NSString *)instanceId
@@ -81,13 +71,8 @@
                  reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge flushEventQueueWithInstanceId:instanceId
-                                           completion:^(PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(nil);
-        }
-    }];
+                                              resolve:resolve
+                                               reject:reject];
 }
 
 - (void)shutdown:(NSString *)instanceId
@@ -95,9 +80,8 @@
           reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge shutdownWithInstanceId:instanceId
-                                    completion:^{
-        resolve(nil);
-    }];
+                                       resolve:resolve
+                                        reject:reject];
 }
 
 #pragma mark - Trace
@@ -109,13 +93,8 @@
 {
     [TealiumPrismBridge joinTraceWithInstanceId:instanceId
                                              id:traceId
-                                     completion:^(PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(nil);
-        }
-    }];
+                                        resolve:resolve
+                                         reject:reject];
 }
 
 - (void)leaveTrace:(NSString *)instanceId
@@ -123,13 +102,8 @@
             reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge leaveTraceWithInstanceId:instanceId
-                                      completion:^(PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(nil);
-        }
-    }];
+                                         resolve:resolve
+                                          reject:reject];
 }
 
 - (void)forceEndOfVisit:(NSString *)instanceId
@@ -137,13 +111,8 @@
                  reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge forceEndOfVisitWithInstanceId:instanceId
-                                           completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                                              resolve:resolve
+                                               reject:reject];
 }
 
 #pragma mark - Visitor ID
@@ -153,13 +122,8 @@
                reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge getVisitorIdWithInstanceId:instanceId
-                                         completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                                            resolve:resolve
+                                             reject:reject];
 }
 
 - (void)regenerateVisitorId:(NSString *)instanceId
@@ -167,13 +131,8 @@
                       reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge regenerateVisitorIdWithInstanceId:instanceId
-                                                completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                                                   resolve:resolve
+                                                    reject:reject];
 }
 
 - (void)eraseVisitorIdLocalHistory:(NSString *)instanceId
@@ -181,13 +140,8 @@
                              reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge eraseVisitorIdLocalHistoryWithInstanceId:instanceId
-                                                       completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                                                          resolve:resolve
+                                                           reject:reject];
 }
 
 #pragma mark - DataLayer
@@ -207,13 +161,8 @@
     [TealiumPrismBridge dataLayerPutAllWithInstanceId:instanceId
                                              dataJson:dataJson
                                         expiryEncoded:expiryEncoded
-                                           completion:^(PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(nil);
-        }
-    }];
+                                              resolve:resolve
+                                               reject:reject];
 }
 
 - (void)dataLayerPutValue:(NSString *)instanceId
@@ -227,13 +176,8 @@
                                                    key:key
                                              valueJson:valueJson
                                          expiryEncoded:expiryEncoded
-                                            completion:^(PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(nil);
-        }
-    }];
+                                               resolve:resolve
+                                                reject:reject];
 }
 
 - (void)dataLayerGet:(NSString *)instanceId
@@ -243,16 +187,8 @@
 {
     [TealiumPrismBridge dataLayerGetWithInstanceId:instanceId
                                               key:key
-                                       completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            // The spec resolves `string | null`. RN maps an ObjC nil to JS
-            // `undefined` and only NSNull to JS `null`, so an absent key must
-            // resolve NSNull to match Android's `promise.resolve(null)`.
-            resolve(result ?: [NSNull null]);
-        }
-    }];
+                                          resolve:resolve
+                                           reject:reject];
 }
 
 - (void)dataLayerGetAll:(NSString *)instanceId
@@ -260,13 +196,8 @@
                  reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge dataLayerGetAllWithInstanceId:instanceId
-                                          completion:^(NSString * _Nullable result, PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(result);
-        }
-    }];
+                                             resolve:resolve
+                                              reject:reject];
 }
 
 - (void)dataLayerRemove:(NSString *)instanceId
@@ -276,13 +207,8 @@
 {
     [TealiumPrismBridge dataLayerRemoveWithInstanceId:instanceId
                                                  keys:keys
-                                           completion:^(PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(nil);
-        }
-    }];
+                                              resolve:resolve
+                                               reject:reject];
 }
 
 - (void)dataLayerClear:(NSString *)instanceId
@@ -290,13 +216,8 @@
                 reject:(RCTPromiseRejectBlock)reject
 {
     [TealiumPrismBridge dataLayerClearWithInstanceId:instanceId
-                                         completion:^(PromiseRejection * _Nullable rejection) {
-        if (rejection) {
-            reject(rejection.code, rejection.message, rejection.error);
-        } else {
-            resolve(nil);
-        }
-    }];
+                                            resolve:resolve
+                                             reject:reject];
 }
 
 @end

@@ -1,4 +1,6 @@
 import { getSdkVersion, _echoJsonValue, Tealium, ErrorCode } from "../index";
+import NativeTealiumPrismReactNative from "../NativeTealiumPrismReactNative";
+import { CORE_NATIVE_MODULE_NAME } from "../Tealium";
 import { Trace } from "../modules/Trace";
 import { VisitorIdManager } from "../modules/VisitorIdManager";
 import { DataLayer } from "../modules/DataLayer";
@@ -11,10 +13,16 @@ import { DataLayer } from "../modules/DataLayer";
 function makeMockTealium(isShutdown: boolean): Tealium {
   const mock = Object.create(Tealium.prototype);
   mock.instanceId = "test-instance";
-  mock._isShutdown = isShutdown; // Set before creating the proxy.
-  mock.trace = new Trace(mock.createModuleProxy());
-  mock.visitorId = new VisitorIdManager(mock.createModuleProxy());
-  mock.dataLayer = new DataLayer(mock.createModuleProxy());
+  mock._isShutdown = isShutdown;
+  // eslint-disable-next-line dot-notation -- the static is private, so dotted access fails typecheck (TS2341)
+  mock._proxy = Tealium["createModuleProxy"](
+    mock,
+    NativeTealiumPrismReactNative,
+    CORE_NATIVE_MODULE_NAME
+  );
+  mock.trace = new Trace(mock._proxy);
+  mock.visitorId = new VisitorIdManager(mock._proxy);
+  mock.dataLayer = new DataLayer(mock._proxy);
   return mock as Tealium;
 }
 

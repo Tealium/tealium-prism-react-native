@@ -8,7 +8,7 @@ import com.tealium.prism.core.api.Tealium
  * found. If no instance exists for [instanceId], rejects [promise] with `INSTANCE_NOT_FOUND`
  * instead of invoking [block].
  */
-internal inline fun Tealium.Companion.withInstance(
+inline fun Tealium.Companion.withInstance(
     instanceId: String,
     promise: Promise,
     crossinline block: (Tealium) -> Unit

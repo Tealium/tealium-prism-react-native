@@ -1,6 +1,6 @@
 // Verifies the void-returning Trace methods and shutdown() normalize the
-// native result to undefined: both resolve with no payload (nil on iOS,
-// surfacing as JS undefined; null on Android, surfacing as JS null).
+// native result to undefined: this repo's native bridge resolves `null` on
+// both platforms (`NSNull` on iOS, `null` on Android).
 jest.mock("../NativeTealiumPrismReactNative", () => ({
   __esModule: true,
   default: {
@@ -37,16 +37,9 @@ describe("Trace", () => {
       );
     });
 
-    it("resolves undefined when native resolves null (Android payload-less result)", async () => {
+    it("resolves undefined when native resolves null", async () => {
       const instance = Tealium.create("account", "trace-join-void", "dev");
       (native.joinTrace as jest.Mock).mockResolvedValueOnce(null);
-
-      await expect(instance.trace.join("trace-123")).resolves.toBeUndefined();
-    });
-
-    it("resolves undefined when native resolves undefined (iOS payload-less result)", async () => {
-      const instance = Tealium.create("account", "trace-join-void-ios", "dev");
-      (native.joinTrace as jest.Mock).mockResolvedValueOnce(undefined);
 
       await expect(instance.trace.join("trace-123")).resolves.toBeUndefined();
     });
@@ -61,16 +54,9 @@ describe("Trace", () => {
       expect(native.leaveTrace).toHaveBeenCalledWith(instance.instanceId);
     });
 
-    it("resolves undefined when native resolves null (Android payload-less result)", async () => {
+    it("resolves undefined when native resolves null", async () => {
       const instance = Tealium.create("account", "trace-leave-void", "dev");
       (native.leaveTrace as jest.Mock).mockResolvedValueOnce(null);
-
-      await expect(instance.trace.leave()).resolves.toBeUndefined();
-    });
-
-    it("resolves undefined when native resolves undefined (iOS payload-less result)", async () => {
-      const instance = Tealium.create("account", "trace-leave-void-ios", "dev");
-      (native.leaveTrace as jest.Mock).mockResolvedValueOnce(undefined);
 
       await expect(instance.trace.leave()).resolves.toBeUndefined();
     });
@@ -78,7 +64,7 @@ describe("Trace", () => {
 });
 
 describe("Tealium.shutdown", () => {
-  it("resolves undefined when native resolves null (Android payload-less result)", async () => {
+  it("resolves undefined when native resolves null", async () => {
     const instance = Tealium.create("account", "shutdown-void", "dev");
     (native.shutdown as jest.Mock).mockResolvedValueOnce(null);
 

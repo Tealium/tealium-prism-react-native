@@ -56,6 +56,28 @@ class PromiseAdaptersTest {
     }
 
     @Test
+    fun test_subscribe_with_failure_without_message_rejects_with_toString() {
+        val promise = RecordingPromise()
+        val error = MessagelessException(404)
+
+        FakeSingle(TealiumResult.failure<String>(error)).subscribe(promise) { DataItem.string(it) }
+
+        assertEquals(ErrorCode.PRISM_NATIVE_ERROR, promise.rejectedCode)
+        assertEquals("MessagelessException(404)", promise.rejectedMessage)
+        assertSame(error, promise.rejectedThrowable)
+    }
+
+    @Test
+    fun test_subscribe_with_failure_with_empty_message_rejects_with_toString() {
+        val promise = RecordingPromise()
+        val error = RuntimeException("")
+
+        FakeSingle(TealiumResult.failure<String>(error)).subscribe(promise) { DataItem.string(it) }
+
+        assertEquals(error.toString(), promise.rejectedMessage)
+    }
+
+    @Test
     fun test_subscribe_with_completion_without_emission_rejects_with_tealium_cancelled() {
         val promise = RecordingPromise()
 
@@ -108,6 +130,14 @@ class PromiseAdaptersTest {
         assertTrue(promise.resolved)
         assertEquals("null", promise.resolvedValue)
         assertFalse(promise.rejected)
+    }
+
+    /**
+     * Mirrors SDK exceptions such as `NetworkException.Non200Exception`, which carry their details
+     * only in `toString()` and have no message.
+     */
+    private class MessagelessException(private val statusCode: Int) : Exception() {
+        override fun toString(): String = "MessagelessException($statusCode)"
     }
 
     /**

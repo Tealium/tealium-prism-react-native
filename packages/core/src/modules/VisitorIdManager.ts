@@ -1,4 +1,5 @@
 import type { ModuleProxy } from "./ModuleProxy";
+import type { NativeModule } from "../Tealium";
 import { parseJsonValue } from "../serialization";
 
 /**
@@ -21,7 +22,7 @@ import { parseJsonValue } from "../serialization";
  */
 export class VisitorIdManager {
   /** @internal Constructed by {@link Tealium}; not part of the public API. */
-  constructor(private readonly proxy: ModuleProxy) {}
+  constructor(private readonly proxy: ModuleProxy<NativeModule>) {}
 
   /** Resolves with the visitor ID at the time of the call. */
   current(): Promise<string> {

@@ -27,10 +27,17 @@ export function serialize(value: unknown): string {
 }
 
 /**
- * Parses a JSON string returned by a native method into a {@link JsonValue},
- * the deserialization counterpart to {@link serialize}. Throws a
- * {@link ErrorCode.DATA_PARSE_ERROR} tagged with {@link context} if the string
- * is not valid JSON.
+ * Parses a JSON string returned by a native method into a {@link JsonValue}.
+ * Native bridge methods return their results as JSON strings; parse them with
+ * this helper so a malformed string rejects with the same error as the
+ * built-in modules.
+ *
+ * @param json - JSON string returned by the native method.
+ * @param context - Names the call in the error message, such as
+ *   `"fetchEngineResponse"`.
+ * @returns The parsed value.
+ * @throws A `TealiumError` with code
+ *   {@link ErrorCode.DATA_PARSE_ERROR} if `json` is not valid JSON.
  */
 export function parseJsonValue(json: string, context: string): JsonValue {
   try {

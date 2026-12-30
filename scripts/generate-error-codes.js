@@ -31,7 +31,11 @@ const ktLines = [
   header,
   "package com.tealium.prism.reactnative",
   "",
-  "internal object ErrorCode {",
+  "/**",
+  " * Codes the bridge rejects React Native promises with. Public so optional packages and",
+  " * app-defined native modules reject with the same codes as this package.",
+  " */",
+  "object ErrorCode {",
   ...ktCodes.map((c) => `    const val ${c} = "${c}"`),
   "}",
   "",
@@ -48,7 +52,9 @@ fs.writeFileSync(
 const swiftCodes = codesFor("swift");
 const swiftLines = [
   header,
-  "enum ErrorCode: String {",
+  "/// Codes the bridge rejects React Native promises with. Public so optional packages and",
+  "/// app-defined native modules reject with the same codes as this package.",
+  "public enum ErrorCode: String {",
   ...swiftCodes.map((c) => `    case ${toSwiftCamelCase(c)} = "${c}"`),
   "}",
   "",
