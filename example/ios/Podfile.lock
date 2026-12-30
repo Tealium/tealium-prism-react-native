@@ -1750,6 +1750,9 @@ PODS:
   - SQLite.swift (0.15.5):
     - SQLite.swift/standard (= 0.15.5)
   - SQLite.swift/standard (0.15.5)
+  - tealium-prism/ContextAPI (0.8.0):
+    - SQLite.swift (~> 0.15.4)
+    - tealium-prism/Core
   - tealium-prism/Core (0.8.0):
     - SQLite.swift (~> 0.15.4)
   - tealium-prism/Extensions (0.8.0):
@@ -1806,6 +1809,54 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - tealium-prism/Core (~> 0.8)
+    - Yoga
+  - TealiumPrismReactNativeContextApi (0.2.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - tealium-prism/ContextAPI (~> 0.8)
+    - TealiumPrismReactNative
+    - Yoga
+  - TealiumPrismReactNativeContextApi/Tests (0.2.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-Core
+    - React-Core-prebuilt
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/bridging
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - tealium-prism/ContextAPI (~> 0.8)
+    - TealiumPrismReactNative
     - Yoga
   - TealiumPrismReactNativeExtensions (0.2.0):
     - tealium-prism/Extensions (~> 0.8)
@@ -1891,6 +1942,8 @@ DEPENDENCIES:
   - ReactNativeDependencies (from `../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec`)
   - TealiumPrismReactNative (from `../../packages/core`)
   - TealiumPrismReactNative/Tests (from `../../packages/core`)
+  - TealiumPrismReactNativeContextApi (from `../../packages/contextapi`)
+  - TealiumPrismReactNativeContextApi/Tests (from `../../packages/contextapi`)
   - TealiumPrismReactNativeExtensions (from `../../packages/extensions`)
   - TealiumPrismReactNativeJavaScriptTransformer (from `../../packages/js-transformer`)
   - TealiumPrismReactNativeLifecycle (from `../../packages/lifecycle`)
@@ -2049,6 +2102,8 @@ EXTERNAL SOURCES:
     :podspec: "../node_modules/react-native/third-party-podspecs/ReactNativeDependencies.podspec"
   TealiumPrismReactNative:
     :path: "../../packages/core"
+  TealiumPrismReactNativeContextApi:
+    :path: "../../packages/contextapi"
   TealiumPrismReactNativeExtensions:
     :path: "../../packages/extensions"
   TealiumPrismReactNativeJavaScriptTransformer:
@@ -2134,11 +2189,12 @@ SPEC CHECKSUMS:
   SQLite.swift: c38c92f61436f1a4053029550edb1ef7caa2a2cd
   tealium-prism: 0a539c446df9e9684211ddee5205ecb9dbb47721
   TealiumPrismReactNative: 6a0b2de9f7ad009be75f6e403b56afb7eacb1eae
+  TealiumPrismReactNativeContextApi: acf8e15fc83c15df2f98f1ba4212928788c73ceb
   TealiumPrismReactNativeExtensions: 4e7bf7ef04056b99d086961a3b143cae71c8aaa5
   TealiumPrismReactNativeJavaScriptTransformer: 363365bef700f199ada433f3a76a7cb941c7893b
   TealiumPrismReactNativeLifecycle: 7594aba9580e75fa33c082b83bc531850b397265
   Yoga: e83c3121d079541e69f3c5c623faaaf933fb5812
 
-PODFILE CHECKSUM: 22938b525cd57a36bb04fb5533604f2631c9c819
+PODFILE CHECKSUM: 93993fee04c3e2b2409ac81194bfc37ebfb5b51b
 
 COCOAPODS: 1.16.2
