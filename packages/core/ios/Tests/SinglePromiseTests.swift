@@ -10,16 +10,6 @@ final class SinglePromiseTests: XCTestCase {
         var errorDescription: String? { "boom" }
     }
 
-    private let timeout: TimeInterval = 5.0
-
-    /// Returns a `RecordingPromise` whose first settlement fulfills a new expectation.
-    private func recordingPromise() -> RecordingPromise {
-        let recording = RecordingPromise()
-        let settled = expectation(description: "Promise is settled")
-        recording.onSettled = settled.fulfill
-        return recording
-    }
-
     // MARK: - subscribe(_:)
 
     func test_subscribe_without_converter_resolves_with_json_encoded_value() {
@@ -28,7 +18,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribe(recording.promise)
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         XCTAssertEqual(recording.resolved.count, 1)
         XCTAssertEqual(recording.resolved.first as? String, "\"visitor-123\"")
         XCTAssertTrue(recording.rejected.isEmpty)
@@ -42,7 +32,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribe(recording.promise, converter: { DataItem(value: $0) })
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         XCTAssertEqual(recording.resolved.count, 1)
         XCTAssertEqual(recording.resolved.first as? String, "\"visitor-123\"")
         XCTAssertTrue(recording.rejected.isEmpty)
@@ -54,7 +44,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribe(recording.promise, converter: { DataItem(value: $0) })
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         guard let rejection = recording.rejected.first, recording.rejected.count == 1 else {
             XCTFail("A failed Single should reject exactly once, got \(recording.rejected.count)")
             return
@@ -72,7 +62,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribe(recording.promise, converter: { DataItem(value: $0) })
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         XCTAssertEqual(recording.rejected.count, 1)
         XCTAssertEqual(recording.rejected.first?.code, ErrorCode.tealiumCancelled.rawValue)
         XCTAssertTrue(recording.resolved.isEmpty)
@@ -86,7 +76,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribeNullable(recording.promise, converter: { _ in nil })
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         XCTAssertEqual(recording.resolved.count, 1)
         XCTAssertTrue(recording.resolved.first is NSNull, "resolved: \(recording.resolved)")
         XCTAssertTrue(recording.rejected.isEmpty)
@@ -99,7 +89,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribeNullable(recording.promise, converter: { _ in storedNull })
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         XCTAssertEqual(recording.resolved.count, 1)
         XCTAssertEqual(recording.resolved.first as? String, "null")
         XCTAssertTrue(recording.rejected.isEmpty)
@@ -113,7 +103,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribeVoid(recording.promise)
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         XCTAssertEqual(recording.resolved.count, 1)
         XCTAssertTrue(recording.resolved.first is NSNull, "resolved: \(recording.resolved)")
         XCTAssertTrue(recording.rejected.isEmpty)
@@ -125,7 +115,7 @@ final class SinglePromiseTests: XCTestCase {
 
         single.subscribeVoid(recording.promise)
 
-        waitForExpectations(timeout: timeout)
+        waitForExpectations(timeout: promiseTimeout)
         XCTAssertEqual(recording.rejected.count, 1)
         XCTAssertEqual(recording.rejected.first?.code, ErrorCode.prismNativeError.rawValue)
         XCTAssertTrue(recording.resolved.isEmpty)

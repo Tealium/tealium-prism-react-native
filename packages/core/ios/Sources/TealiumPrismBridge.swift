@@ -67,18 +67,14 @@ public final class TealiumPrismBridge: NSObject {
     ) {
         let promise = ReactPromise(resolve: resolve, reject: reject)
         TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
-            let dispatchType: DispatchType = (type == "view") ? .view : .event
-
-            let data: DataObject
-            do {
-                data = try dataJson.map { try DataObject(jsonString: $0) } ?? [:]
+            do throws(JSONParsingError) {
+                let data = try dataJson.map(DataObject.init(jsonString:)) ?? [:]
+                let dispatchType: DispatchType = (type == "view") ? .view : .event
+                instance.track(name, type: dispatchType, data: data)
+                    .subscribe(promise, converter: trackResultAsDataItem)
             } catch {
-                promise.reject(.dataParseError, message: "Failed to parse data JSON")
-                return
+                promise.reject(.dataParseError, message: "Failed to parse data JSON", error: error)
             }
-
-            instance.track(name, type: dispatchType, data: data)
-                .subscribe(promise, converter: trackResultAsDataItem)
         }
     }
 
@@ -219,21 +215,17 @@ public final class TealiumPrismBridge: NSObject {
     ) {
         let promise = ReactPromise(resolve: resolve, reject: reject)
         TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
-            let data: DataObject
-            do {
-                data = try DataObject(jsonString: dataJson)
+            do throws(JSONParsingError) {
+                let data = try DataObject(jsonString: dataJson)
+                let pendingPut = if let expiry = DataLayerConversions.expiry(fromEncoded: expiryEncoded) {
+                    instance.dataLayer.putAll(dataObject: data, expiry: expiry)
+                } else {
+                    instance.dataLayer.putAll(dataObject: data)
+                }
+                pendingPut.subscribeVoid(promise)
             } catch {
-                promise.reject(.dataParseError, message: "Failed to parse data JSON")
-                return
+                promise.reject(.dataParseError, message: "Failed to parse data JSON", error: error)
             }
-
-            let pendingPut: SingleResult<Void, ModuleError<Error>>
-            if let expiry = DataLayerConversions.expiry(fromEncoded: expiryEncoded) {
-                pendingPut = instance.dataLayer.putAll(dataObject: data, expiry: expiry)
-            } else {
-                pendingPut = instance.dataLayer.putAll(dataObject: data)
-            }
-            pendingPut.subscribeVoid(promise)
         }
     }
 
@@ -253,21 +245,17 @@ public final class TealiumPrismBridge: NSObject {
     ) {
         let promise = ReactPromise(resolve: resolve, reject: reject)
         TealiumInstanceManager.shared.withInstance(instanceId, promise: promise) { instance in
-            let value: DataItem
-            do {
-                value = try DataItem(jsonString: valueJson)
+            do throws(JSONParsingError) {
+                let value = try DataItem(jsonString: valueJson)
+                let pendingPut = if let expiry = DataLayerConversions.expiry(fromEncoded: expiryEncoded) {
+                    instance.dataLayer.put(key: key, converting: value, expiry: expiry)
+                } else {
+                    instance.dataLayer.put(key: key, converting: value)
+                }
+                pendingPut.subscribeVoid(promise)
             } catch {
                 promise.reject(.dataParseError, message: "Failed to parse value JSON", error: error)
-                return
             }
-
-            let pendingPut: SingleResult<Void, ModuleError<Error>>
-            if let expiry = DataLayerConversions.expiry(fromEncoded: expiryEncoded) {
-                pendingPut = instance.dataLayer.put(key: key, converting: value, expiry: expiry)
-            } else {
-                pendingPut = instance.dataLayer.put(key: key, converting: value)
-            }
-            pendingPut.subscribeVoid(promise)
         }
     }
 

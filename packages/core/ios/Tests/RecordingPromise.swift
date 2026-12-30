@@ -1,4 +1,4 @@
-import Foundation
+import XCTest
 @testable import TealiumPrismReactNative
 
 /// Records what a `ReactPromise` hands to React Native's `resolve` and `reject` blocks, the iOS
@@ -23,4 +23,18 @@ final class RecordingPromise {
             self.onSettled?()
         }
     )
+}
+
+extension XCTestCase {
+    /// How long a test waits for a `RecordingPromise` to settle.
+    var promiseTimeout: TimeInterval { 5.0 }
+
+    /// Returns a `RecordingPromise` whose first settlement fulfills a new expectation, so the test
+    /// can wait on it with `waitForExpectations(timeout:)`.
+    func recordingPromise() -> RecordingPromise {
+        let recording = RecordingPromise()
+        let settled = expectation(description: "Promise is settled")
+        recording.onSettled = settled.fulfill
+        return recording
+    }
 }

@@ -21,7 +21,8 @@ export interface TealiumExtension<Name extends string, Api> {
    * instance, the first time that instance is extended with this extension.
    *
    * @param tealium - The instance being extended.
-   * @param host - Gives `create` native access for `tealium`. See
+   * @param host - Gives the extension what it needs beyond `tealium`'s public
+   *   API to build its API, such as a way to call its native code. See
    *   {@link TealiumExtensionHost.createModuleProxy}.
    * @returns The API that {@link Tealium.extend} adds to the instance.
    */
@@ -29,8 +30,10 @@ export interface TealiumExtension<Name extends string, Api> {
 }
 
 /**
- * Lets {@link TealiumExtension.create} call native code for the `Tealium`
- * instance it receives. {@link Tealium.extend} provides it.
+ * Gives a {@link TealiumExtension} what it needs beyond the public API of the
+ * {@link Tealium} instance to build its API, such as a way to call its native
+ * code. {@link Tealium.extend} provides the host to
+ * {@link TealiumExtension.create}.
  *
  * @remarks
  * It is passed in and not meant to be implemented, so members can be added
